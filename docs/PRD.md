@@ -160,7 +160,7 @@ Cloud sync, accounts, mobile, sub-tasks or nesting, due dates, reminders, notifi
 
 **6.3 Window setup** Frameless, transparent, non-resizable, skip-taskbar, always-on-top, created hidden. Create windows from async Rust code, not from synchronous commands (deadlock risk on Windows). When acrylic is added, html and body must both be transparent. Fixed window size is deliberate: window resizing lags with acrylic, so the list scrolls inside a fixed window.
 
-**6.4 Run modes** (config `memory_mode`)
+**6.4 Run modes** (config `behavior.run_mode`)
 
 - `warm`: webview created at startup and kept hidden. Fastest show; highest idle RAM.
 - `cold`: only the Rust process, tray and shortcut listener stay alive. The window and webview are created on each hotkey press and destroyed on dismiss. Lowest idle RAM; slowest show.
@@ -197,7 +197,7 @@ Array order is the manual order. `priority` is 0 (none) to 3 and exists from v1 
 | `window.vertical_anchor` | tuned in Phase 1 |
 | `shortcut.toggle` | `Alt+Shift+N` |
 | `keybindings.toggle_done`, `keybindings.move_up`, `keybindings.move_down` | `Alt+Space`, `Alt+Up`, `Alt+Down` |
-| `behavior.memory_mode` | from Phase 0 |
+| `behavior.run_mode` | from Phase 0 |
 | `behavior.hybrid_idle_destroy_minutes` | e.g. 10, `0` = never |
 | `behavior.day_start_hour` | `4` |
 | `behavior.history_retention_days` | `30` |

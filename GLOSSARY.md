@@ -1,0 +1,50 @@
+# dot.
+
+A keyboard-first to-do window that shows one list per day and disappears when you are done. This is the vocabulary the code, tests, issues and commits use.
+
+## Language
+
+**Item**:
+One line of the list, checked or not; the only unit of work the app has.
+_Avoid_: Task, todo, entry, row
+
+**Logical day**:
+The calendar date of (local now − the day start hour), so work after midnight counts toward the previous day. It is the unit of storage, rollover and history.
+_Avoid_: Calendar day, date, today (when meaning the stored unit)
+
+**Today**:
+The logical day currently open in the window. A UI state, never a stored thing.
+_Avoid_: Current list, active day
+
+**Day file**:
+The stored form of one logical day.
+_Avoid_: List file, daily file, save file
+
+**History**:
+Logical days before today, kept for 30 days and shown read-mostly.
+_Avoid_: Archive, past lists, backup
+
+**Rollover**:
+The moment today's logical day stops matching the day file last opened, so a fresh list is loaded.
+_Avoid_: Reset, midnight reset, daily wipe
+
+**Run mode**:
+How much of the app stays resident while hidden: `warm`, `cold` or `hybrid`.
+_Avoid_: Memory mode, startup mode
+
+**Checkpoint**:
+The end of a phase, where the agent stops, reports, and waits for the owner's approval before starting the next phase.
+_Avoid_: Milestone, review, handoff
+
+**Owner**:
+The person the app is built for. The only one who decides a `[Confirm]` item and approves a checkpoint.
+_Avoid_: User, client, stakeholder
+
+**Spike**:
+Throwaway code written to answer a question with a measurement. Never becomes product code.
+_Avoid_: Prototype, experiment, POC
+
+**dot.**:
+The app's display name, with the full stop. Files, identifiers and the executable use `dot` without it.
+_Avoid_: dot, Dot, DOT in prose
+
