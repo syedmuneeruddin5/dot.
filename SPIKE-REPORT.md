@@ -26,7 +26,7 @@ Numbers, not opinions. Everything below was measured on the owner's machine with
 
 | # | Experiment | Result | Verdict |
 | --- | --- | --- | --- |
-| 1 | Acrylic and rounded corners | Acrylic works and the backdrop is clipped to the window shape. The first build used `border-radius: 14px` while Windows rounds the window at 8 px, so the corners disagreed and the edge looked uneven (owner). With `shadow off` Windows does not round the window at all, so the corners are square (owner). Rebuilt at radii 0, 8 and 14: 0 and 8 are clean, 14 shows the seam. | Pass with a fix: shadow on, CSS radius 8. |
+| 1 | Acrylic and rounded corners | Acrylic works and the backdrop is clipped to the window shape. The first build used `border-radius: 14px` while Windows rounds the window at 8 px, so the corners disagreed and the edge looked uneven (owner). With `shadow off` Windows does not round the window at all, so the corners are square (owner). Rebuilt at radii 0, 8 and 14: 0 and 8 are clean, 14 shows the seam. `shadow off` now clips the window itself with `SetWindowRgn` at radius 8, so that mode is rounded too, with hard-edged corners. | Pass with a fix: shadow on, CSS radius 8; keep the region clip as the shadow-off fallback. |
 | 2 | Global shortcut `Alt+Shift+N` | Registers and toggles reliably. The owner's layout switches on `Alt+Shift` alone but **not** on `Alt+Shift+N`, so the default stands. `Alt+Space` is owned by another app on this machine and never reaches the window, so check-done became `Ctrl+.`, which arrives at the page (HUD confirms). | Pass. Toggle unchanged, check-done `Ctrl+.`. |
 | 3 | Focus after the hotkey | Owner confirmed: typing lands in the field immediately, warm, hybrid and cold. | Pass. |
 | 4 | Run modes | See the numbers below. Owner finds hybrid and cold both acceptable. | Hybrid is the recommended default. |
@@ -64,7 +64,7 @@ Numbers, not opinions. Everything below was measured on the owner's machine with
 | Vertical anchor | 42% of the work area, **measured to the window's centre** | Horizontally centred; the centre sits slightly above the middle. Owner's check pending after the fix |
 | Shortcut | `Alt+Shift+N` | Registers cleanly, and the owner reports no layout switch when the letter is held |
 | Check-done | `Ctrl+.` | `Alt+Space` is owned by another app; `Ctrl+.` reaches the window and toggles |
-| Window effect | Acrylic, shadow on, CSS radius `8` | The shadow is what makes Windows round the window, and 8 matches that rounding |
+| Window effect | Acrylic, shadow on, CSS radius `8` | The shadow is what makes Windows round the window, and 8 matches that rounding; with `shadow off`, clip the window with `SetWindowRgn` instead |
 | Logging | File target always, console only with `--debug` | Console attach works on a windowed release build |
 
 ## Still open

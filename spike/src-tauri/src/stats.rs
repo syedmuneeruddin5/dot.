@@ -160,7 +160,7 @@ impl Stats {
             mode: self.cfg.mode_name(),
             effect: self.cfg.effect_name(),
             shadow: self.cfg.shadow,
-            radius: self.cfg.radius,
+            radius: if self.cfg.shadow { self.cfg.radius } else { 0.0 },
             shortcut_ok: self.shortcut_ok,
             presses: self.presses,
             last_show_ms: self.last_show,

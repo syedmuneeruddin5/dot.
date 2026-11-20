@@ -27,6 +27,10 @@ pub fn create(app: &AppHandle, cfg: Config) -> tauri::Result<WebviewWindow> {
     }
 
     let win = builder.build()?;
+    // Without a shadow Windows leaves the corners square; clip the window ourselves.
+    if !cfg.shadow {
+        crate::platform::round_window(&win, cfg.radius);
+    }
     place(&win)?;
     Ok(win)
 }
