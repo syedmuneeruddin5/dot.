@@ -9,5 +9,5 @@ pnpm install
 pnpm tauri dev                                   # development
 pnpm tauri build --no-bundle                     # release exe in src-tauri/target/release
 .\src-tauri\target\release\spike.exe --mode warm # warm | cold | hybrid
-  --effect acrylic|none   --shadow on|off   --debug   --selftest
+  --effect acrylic|none   --radius 8   --debug   --selftest
 ```

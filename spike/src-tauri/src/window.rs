@@ -4,7 +4,7 @@ use tauri::{AppHandle, PhysicalPosition, WebviewUrl, WebviewWindow, WebviewWindo
 
 pub const WIDTH: f64 = 560.0;
 pub const HEIGHT: f64 = 420.0;
-/// Top edge as a fraction of the monitor work area.
+/// Window centre as a fraction of the monitor work area.
 pub const ANCHOR: f64 = 0.42;
 
 pub fn create(app: &AppHandle, cfg: Config) -> tauri::Result<WebviewWindow> {
