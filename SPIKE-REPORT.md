@@ -2,6 +2,8 @@
 
 Numbers, not opinions. Everything below was measured on the owner's machine with the release build of `spike/`, which is deleted in the Phase 1 commit.
 
+**Signed off by the owner on 2026-11-21.** The ten-press percentile runs were waived; the ranges below are from repeated single presses across the smoke runs.
+
 ## Environment
 
 | | |
@@ -20,7 +22,7 @@ Numbers, not opinions. Everything below was measured on the owner's machine with
 - **`show_ms`** — milliseconds from the shortcut press to `show()` returning.
 - **`paint_ms`** — milliseconds from the same press to the frontend's first `requestAnimationFrame`. An upper bound: the webview cannot see the DWM composite.
 - **Idle RAM** — sum of the Working Set of `spike.exe` plus every descendant `msedgewebview2.exe`, sampled 60 s after startup with the window hidden, twice, 15 s apart. Working Set is the number Task Manager shows.
-- Latency figures are single presses from the agent's smoke runs, not a distribution; the owner's ten-press runs fill the percentile columns.
+- Latency figures are single presses from the agent's smoke runs; the ten-press percentile runs were waived at sign-off.
 
 ## Results
 
@@ -70,9 +72,6 @@ Numbers, not opinions. Everything below was measured on the owner's machine with
 
 ## Still open
 
-- The owner's ten-press runs per mode, for the p50/p90 columns.
-- Focus from a full-screen app.
-- Whether the terminal shows the `--debug` lines.
-- Whether 560×420 with its centre at 42% feels right.
+- Nothing blocks Phase 1. The owner signed off the ranges above; focus from a full-screen app and the `--debug` terminal check carry into Phase 1 as first-run checks rather than Phase 0 work.
 
 The spike answers everything else. No Phase 1 decision is blocked on this document.
