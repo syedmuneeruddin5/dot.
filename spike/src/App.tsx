@@ -6,6 +6,7 @@ type Summary = {
   mode: string;
   effect: string;
   shadow: boolean;
+  radius: number;
   shortcut_ok: boolean;
   presses: number;
   last_show_ms: number | null;
@@ -23,6 +24,7 @@ const ms = (value: number | null) => (value === null ? "—" : value.toFixed(1))
 
 export default function App() {
   const [summary, setSummary] = useState<Summary | null>(null);
+  const [toggled, setToggled] = useState(false);
   const field = useRef<HTMLTextAreaElement>(null);
 
   useEffect(() => {
@@ -52,6 +54,11 @@ export default function App() {
         event.preventDefault();
         invoke("spike_quit");
       }
+      // Proves the replacement check-done binding reaches the page instead of the OS.
+      if (event.ctrlKey && event.key === ".") {
+        event.preventDefault();
+        setToggled((value) => !value);
+      }
     };
     window.addEventListener("keydown", onKey);
 
@@ -63,7 +70,11 @@ export default function App() {
   }, []);
 
   return (
-    <div className="card" data-effect={summary?.effect ?? "acrylic"}>
+    <div
+      className="card"
+      data-effect={summary?.effect ?? "acrylic"}
+      style={{ borderRadius: `${summary?.radius ?? 8}px` }}
+    >
       <h1>Today</h1>
 
       <ul className="list">
@@ -71,8 +82,8 @@ export default function App() {
           <span className="box checked" aria-hidden />
           Ship the spike
         </li>
-        <li>
-          <span className="box" aria-hidden />
+        <li className={toggled ? "done" : undefined}>
+          <span className={`box${toggled ? " checked" : ""}`} aria-hidden />
           Measure the acrylic corners
         </li>
         <li>
@@ -111,6 +122,7 @@ export default function App() {
               {summary.last_focus === null ? "—" : summary.last_focus ? "yes" : "no"}
             </span>
             <span>shortcut {summary.shortcut_ok ? "ok" : "FAILED"}</span>
+            <span>Ctrl+. {toggled ? "ok" : "press it"}</span>
             <span>Ctrl+Q quits</span>
           </>
         ) : (

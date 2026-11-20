@@ -19,6 +19,7 @@ pub struct Config {
     pub mode: Mode,
     pub effect: Effect,
     pub shadow: bool,
+    pub radius: f64,
 }
 
 impl Config {
@@ -27,6 +28,7 @@ impl Config {
             mode: Mode::Warm,
             effect: Effect::Acrylic,
             shadow: true,
+            radius: 8.0,
         };
         let mut i = 1;
         while i < args.len() {
@@ -49,6 +51,10 @@ impl Config {
                 }
                 "--shadow" if i + 1 < args.len() => {
                     cfg.shadow = args[i + 1] != "off";
+                    i += 2;
+                }
+                "--radius" if i + 1 < args.len() => {
+                    cfg.radius = args[i + 1].parse().unwrap_or(8.0);
                     i += 2;
                 }
                 _ => i += 1,
@@ -91,6 +97,7 @@ pub struct Summary {
     mode: &'static str,
     effect: &'static str,
     shadow: bool,
+    radius: f64,
     shortcut_ok: bool,
     presses: u32,
     last_show_ms: Option<f64>,
@@ -153,6 +160,7 @@ impl Stats {
             mode: self.cfg.mode_name(),
             effect: self.cfg.effect_name(),
             shadow: self.cfg.shadow,
+            radius: self.cfg.radius,
             shortcut_ok: self.shortcut_ok,
             presses: self.presses,
             last_show_ms: self.last_show,

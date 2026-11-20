@@ -1,0 +1,50 @@
+# Tauri on Windows — the parts Phase 0 exercised
+
+Lookup notes for `dot.`, measured on Windows 11 26300, WebView2 157, Tauri 2.12.7 (wry 0.57.3, tao 0.37.3), `tauri-plugin-global-shortcut` 2.4.1, `webview2-com` 0.39.1.
+Sources: the Tauri 2 docs at `v2.tauri.app`, the `wry`/`tao` sources at that version, and Microsoft's WebView2 reference. Numbers come from `SPIKE-REPORT.md`; everything here was observed, not assumed.
+
+## Window effects (acrylic)
+
+- `WebviewWindowBuilder::effects(WindowEffectsConfig { effects: vec![Effect::Acrylic], .. })`, or `window.set_effects(Some(..))` / `set_effects(None)` at runtime.
+- On Windows 11 the **colour is ignored** — only the blur is applied. The tint must come from CSS on `html`/`body`, both transparent, with a semi-opaque layer inside.
+- The effect is clipped to the window shape, so a rounded window never shows a square blurred backdrop.
+- `Effects::Mica` needs a solid-ish background and is not the same look; acrylic is the one to use for a floating card.
+- Measured cost: none visible in show/paint time versus `--effect none`.
+
+## Rounded corners and shadow
+
+- Windows 11 rounds a *top-level* window at **8 logical px**, but only when the window has a shadow (`WebviewWindowBuilder::shadow(true)`, the default).
+- With `shadow(false)` the window corners are **square**, so any CSS radius then shows the desktop through the corner.
+- A CSS radius larger than 8 (`14` was tried) disagrees with DWM's clip and the edge looks uneven. `0` (let DWM own it) and `8` (match it) both render clean.
+- Decision for `dot.`: shadow on, CSS radius `8`. Phase 7 can revisit when the shell is styled.
+
+## Global shortcut
+
+- `tauri_plugin_global_shortcut::Builder::new().with_handler(|app, shortcut, event| ..)`, then `app.global_shortcut().register("Alt+Shift+N")`.
+- `event.state()` is `Pressed`/`Released`; act on `Pressed` only.
+- Accelerators are strings: modifiers (`Alt`, `Shift`, `Ctrl`, `Super`) joined with `+`, then a key name (`N`, `Space`, `Period`, `F1`). The plugin parses with `keyboard-types` codes, so store the human label (`Ctrl+.`) in config and translate it to the code (`Period`) before registering.
+- `register` returns `Err` when another app owns the combination; log it and surface it. `is_registered` checks without registering.
+- `Alt+Shift` is Windows' layout switch. In the spike, `Alt+Shift+N` registered and toggled with **no layout switch** — the modifier alone switches, a letter on top does not.
+- A shortcut registered by another app wins globally: `Alt+Space` never reached the spike window on the owner's machine, so the check-done default became `Ctrl+.` (Rust `Ctrl+Period`).
+- Launching a second instance: Tauri's single-instance plugin is the usual route; on Windows the second process gets the args and should show the existing window.
+
+## WebView2 memory target
+
+- `ICoreWebView2_19::SetMemoryUsageTargetLevel(COREWEBVIEW2_MEMORY_USAGE_TARGET_LEVEL_LOW)` lowers the target; `.._NORMAL` restores it. It is **best effort** — Windows decides what to trim.
+- Reach it from Rust with `webview.with_webview(|webview| { .. })`, cast the controller to `ICoreWebView2_19` via `webview2-com`.
+- `with_webview` **posts the closure to the main thread and returns immediately**. Code after it runs before the closure does, so "restore level, then show" is queued, not sequenced. Measured `show_ms` for hybrid (0.1 ms) is dispatch time only; `paint_ms` is the honest cross-mode number.
+- Measured idle Working Set, window hidden 60 s: warm 357.6 MB, hybrid 108–109 MB, cold 13.2 MB. First paint: warm ~38–59 ms, hybrid ~43–61 ms, cold ~546–578 ms.
+
+## Console output from a release build
+
+- The release exe is a GUI-subsystem binary, so it has no console of its own. `AttachConsole(ATTACH_PARENT_PROCESS)` attaches to the launching terminal; then reopen `stdout`/`stderr` onto `CONOUT$` so `println!` and the log plugin's console target appear there.
+- `AttachConsole` fails when launched from Explorer or a shortcut — that is expected, not an error.
+- Only attach when the CLI asks for it (`--debug`); otherwise a stray console window appears.
+- The log plugin's file target works regardless and is the source of truth for measurements.
+- `std::process::exit` does not run destructors; buffered log lines are lost (seen with `--selftest`). Flush the logger before any early exit.
+
+## Window placement
+
+- `monitor.work_area()` is already in physical pixels and excludes the taskbar; `monitor.scale_factor()` converts logical to physical.
+- Size: `(560 * scale).round()`, position: `area.position + (area.size - window_size) / 2` horizontally.
+- A "vertical anchor" must be defined as **the window's centre** as a fraction of the work area, not its top edge, or the card sits low by half its height.

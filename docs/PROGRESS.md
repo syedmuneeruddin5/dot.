@@ -2,13 +2,13 @@
 
 The current phase and the questions still waiting on the owner. Update both in the same commit as the phase.
 
-The repo has no scaffold yet: Phase 0 is the first work.
+The Phase 1 scaffold replaces `spike/`: that commit deletes the spike and starts the app at the repo root.
 
 ## Phases
 
 | Phase | Status | Commit | Note |
 | --- | --- | --- | --- |
-| 0 — Feasibility spike | not started | — | throwaway code in `spike/`, report in `SPIKE-REPORT.md` |
+| 0 — Feasibility spike | done, 3 owner checks open | `phase(0): feasibility spike` | throwaway code in `spike/`, report in `SPIKE-REPORT.md` |
 | 1 — Foundation and shortcut window | not started | — | |
 | 2 — Run modes and system integration | not started | — | |
 | 3 — Design direction and visual shell | not started | — | creates `DESIGN.md` |
@@ -24,8 +24,10 @@ The repo has no scaffold yet: Phase 0 is the first work.
 
 | Phase | Question | Status |
 | --- | --- | --- |
-| 0 | Numeric targets: hotkey-to-visible latency, idle RAM | blocked on measurements |
-| 2 | Default run mode | blocked on Phase 0 |
+| 0 | Numeric targets: hotkey-to-visible latency, idle RAM | answered: hybrid 108–109 MB idle, 43–61 ms to paint; warm 357.6 MB, 38–59 ms; cold 13.2 MB, 546–578 ms |
+| 0 | Check-done binding | answered: `Ctrl+.`; `Alt+Space` is owned by another app on this machine |
+| 0 | Window size and vertical anchor | 560×420, centre at 42% of the work area; owner re-checks after the position fix |
+| 2 | Default run mode | answered: `hybrid` (owner accepts hybrid and cold; hybrid paints like warm) |
 | 3 | Visual direction: agent proposes 2–3, owner picks | open |
 | 4 | `Backspace` at the start of a non-empty item merges it into the previous | open |
 | 4 | Multi-line paste becomes multiple items | open |

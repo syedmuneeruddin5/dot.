@@ -100,7 +100,7 @@ Cloud sync, accounts, mobile, sub-tasks or nesting, due dates, reminders, notifi
 | `Backspace` on an empty item | Delete it, caret to the end of the previous item. If it is the first item, caret goes to the start of the next. The last remaining item is never deleted |
 | `Backspace` at the start of a non-empty item | Merge into the previous item (Notion behavior) **\[Confirm\]** |
 | `Up` / `Down` | Move the caret within wrapped lines first, then to the previous or next item |
-| `Alt+Space` (configurable) | Check/uncheck the focused item. Owner-chosen. See risk R4 |
+| `Ctrl+.` (configurable) | Check/uncheck the focused item. Owner-chosen after `Alt+Space` turned out to be taken. See risk R4 |
 | `Alt+Up` / `Alt+Down` | Move the focused item up or down |
 | `Ctrl+Z` / `Ctrl+Shift+Z` or `Ctrl+Y` | Undo / redo |
 | Paste | Plain text only. Multi-line paste becomes multiple items **\[Confirm\]** |
@@ -114,7 +114,7 @@ Cloud sync, accounts, mobile, sub-tasks or nesting, due dates, reminders, notifi
 
 **5.3 Window rules**
 
-- Frameless, fixed size from config, centered horizontally, vertically slightly above center (configurable anchor; tune by eye in Phase 1).
+- Frameless, fixed size from config, centered horizontally, and vertically slightly above center. The configurable anchor is the **window's centre** as a fraction of the work area, not its top edge. Phase 0 recommends 560×420 at 42%; tune by eye in Phase 1.
 - Shown on the monitor containing the mouse cursor. Not in the taskbar, always on top while open.
 - Clicking the space around the window, or `Esc`, dismisses it. The exit animation must not delay hiding noticeably.
 
@@ -167,7 +167,7 @@ Cloud sync, accounts, mobile, sub-tasks or nesting, due dates, reminders, notifi
 - `hybrid`: warm, but while hidden WebView2's memory usage target is set to low (reduces memory, best effort), with an optional destroy-after-N-idle-minutes.
 - The default mode is chosen from Phase 0 measurements. Closing the window never exits the app.
 
-**6.5 Global shortcut** Default `Alt+Shift+N`, configurable. Registration can fail silently when another app owns the combination, so detect and log failure and surface it (tray notification when a tray exists). Alt+Shift is also Windows' keyboard-layout switch shortcut; Phase 0 tests for side effects. Launching `dot.exe` a second time always shows the window.
+**6.5 Global shortcut** Default `Alt+Shift+N`, configurable. Registration can fail silently when another app owns the combination, so detect and log failure and surface it (tray notification when a tray exists). Alt+Shift is also Windows' keyboard-layout switch shortcut; Phase 0 found no side effect during normal toggling, so the default stands. Launching `dot.exe` a second time always shows the window.
 
 **6.6 Storage and data model**
 
@@ -196,7 +196,7 @@ Array order is the manual order. `priority` is 0 (none) to 3 and exists from v1 
 | `window.width`, `window.height` | set in Phase 1 |
 | `window.vertical_anchor` | tuned in Phase 1 |
 | `shortcut.toggle` | `Alt+Shift+N` |
-| `keybindings.toggle_done`, `keybindings.move_up`, `keybindings.move_down` | `Alt+Space`, `Alt+Up`, `Alt+Down` |
+| `keybindings.toggle_done`, `keybindings.move_up`, `keybindings.move_down` | `Ctrl+.`, `Alt+Up`, `Alt+Down` |
 | `behavior.run_mode` | from Phase 0 |
 | `behavior.hybrid_idle_destroy_minutes` | e.g. 10, `0` = never |
 | `behavior.day_start_hour` | `4` |
@@ -234,11 +234,11 @@ These are intent, not a spec. Concrete values are decided with the owner in Phas
 
 | ID | Risk | Plan |
 | --- | --- | --- |
-| R1 | Acrylic with rounded corners may show a square blurred backdrop. Acrylic can lag on move/resize in some Windows builds | Test in Phase 0; fixed size; fallback options decided with owner |
+| R1 | Acrylic with rounded corners may show a square blurred backdrop. Acrylic can lag on move/resize in some Windows builds | Phase 0: acrylic is clipped to the window shape; Windows rounds it at 8 px only when the shadow is on, so the CSS radius must match. Fixed size; fallback decided with owner |
 | R2 | Window may fail to take keyboard focus on hotkey | Test in Phase 0 across foreground apps; fix in Phase 1 |
-| R3 | `Alt+Shift+N` may fail to register or trigger a layout switch | Phase 0 test; failure surfaced; configurable |
-| R4 | `Alt+Space` normally opens the Windows window menu, and another app (e.g. a launcher) may own it globally and fire instead | Phase 0 test; suppress the system menu natively if needed; the binding is configurable. The earlier candidates were `Shift+Space` (misfires when typing capitals) and `Ctrl+Enter` |
-| R5 | Cold start may be too slow, warm may use too much RAM | Phase 0 numbers; three modes; owner decides default |
+| R3 | `Alt+Shift+N` may fail to register or trigger a layout switch | Phase 0: registers cleanly and the owner saw no layout switch. Failure surfaced; configurable |
+| R4 | Another app may already own the check-done binding, so it never reaches the window | Phase 0: `Alt+Space` is taken on the owner's machine, so check-done is `Ctrl+.`. Nothing suppresses it inside the window; the binding is configurable. Earlier candidates: `Shift+Space` (misfires when typing capitals), `Ctrl+Enter` |
+| R5 | Cold start may be too slow, warm may use too much RAM | Phase 0: cold 13 MB idle but ~0.55 s to paint; warm 358 MB but ~40 ms; hybrid 108 MB and ~50 ms. Hybrid is the default |
 | R6 | Release builds show no terminal logs | Console attach for debug flags, verified on release build |
 | R7 | Data loss | Atomic writes, flush on hide/exit, corrupt-file handling, tests |
 
@@ -251,7 +251,7 @@ Each phase ends with an owner checkpoint. Do not continue until approved.
 **Goal:** replace assumptions with numbers before building. **Build:** a minimal Tauri v2 + React app in `spike/`, release build, testing:
 
 1. Transparent frameless window with Tauri's built-in acrylic. Report how rounded corners look, and behavior on this machine.
-2. Global shortcut: `Alt+Shift+N` registration, failure detection, any keyboard-layout side effects. Also check whether `Alt+Space` inside the window opens the system menu.
+2. Global shortcut: `Alt+Shift+N` registration, failure detection, any keyboard-layout side effects. Also check whether `Alt+Space` inside the window opens the system menu, and that the replacement `Ctrl+.` arrives at the page.
 3. Keyboard focus after hotkey, from several foreground apps.
 4. Warm, warm with low WebView2 memory target, and cold (create/destroy) modes: hotkey-to-first-paint time and total idle RAM across all processes.
 5. Auto-growing wrapped `<textarea>` using `field-sizing: content`; caret behavior.

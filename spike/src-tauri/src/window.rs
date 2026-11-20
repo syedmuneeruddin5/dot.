@@ -40,13 +40,17 @@ fn place(win: &WebviewWindow) -> tauri::Result<()> {
     if let Some(monitor) = monitor {
         let scale = monitor.scale_factor();
         let width = (WIDTH * scale).round() as i32;
+        let height = (HEIGHT * scale).round() as i32;
         let area = monitor.work_area();
         let x = area.position.x + (area.size.width as i32 - width) / 2;
-        let y = area.position.y + (area.size.height as f64 * ANCHOR) as i32;
+        // ANCHOR is where the window's centre sits, not its top edge.
+        let y = area.position.y + (area.size.height as f64 * ANCHOR - height as f64 / 2.0) as i32;
         win.set_position(PhysicalPosition::new(x, y))?;
         log::info!(
-            "placed on monitor {:?} scale={scale} at {x},{y} size={WIDTH}x{HEIGHT}",
-            monitor.name()
+            "placed on monitor {:?} scale={scale} area={}x{} at {x},{y} size={width}x{height}",
+            monitor.name(),
+            area.size.width,
+            area.size.height
         );
     }
     Ok(())
