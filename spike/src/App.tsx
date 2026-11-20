@@ -5,7 +5,6 @@ import { listen } from "@tauri-apps/api/event";
 type Summary = {
   mode: string;
   effect: string;
-  shadow: boolean;
   radius: number;
   shortcut_ok: boolean;
   presses: number;
@@ -102,10 +101,7 @@ export default function App() {
         {summary ? (
           <>
             <span>{summary.mode}</span>
-            <span>
-              {summary.effect}
-              {summary.shadow ? "+shadow" : " no-shadow"}
-            </span>
+            <span>{summary.effect}</span>
             <span>
               {summary.presses} press{summary.presses === 1 ? "" : "es"}
             </span>

@@ -9,6 +9,7 @@ Throwaway instrument. Every number in `SPIKE-REPORT.md` comes from this exe.
 - Acrylic corners checked over a white desktop at radius 0, 8 and 14; the seam disappeared at 0 and 8.
 - `field-sizing: content`, shortcut registration and the log file checked.
 - Window position fixed: centred horizontally, centre at 42% of the work-area height.
+- The shadow-off variant was removed: Windows cannot round a window without a shadow.
 
 ## What only you can judge
 
@@ -18,7 +19,7 @@ Five runs. Ten presses each. Use the exe that is already built — do not rebuil
 cd spike
 ```
 
-### Run 1 — warm, acrylic, shadow (likely the default)
+### Run 1 — warm, acrylic (likely the default)
 
 ```
 .\src-tauri\target\release\spike.exe --mode warm
@@ -26,15 +27,7 @@ cd spike
 
 Press `Alt+Shift+N`, look, press `Esc`. Ten times. Then show it once more and press `Ctrl+Q`.
 
-### Run 2 — warm, acrylic, no shadow
-
-```
-.\src-tauri\target\release\spike.exe --mode warm --shadow off
-```
-
-Same ten presses. Compare the corners with run 1.
-
-### Run 3 — warm, solid (no acrylic)
+### Run 2 — warm, solid (no acrylic)
 
 ```
 .\src-tauri\target\release\spike.exe --mode warm --effect none
@@ -42,7 +35,7 @@ Same ten presses. Compare the corners with run 1.
 
 Same ten presses.
 
-### Run 4 — cold
+### Run 3 — cold
 
 ```
 .\src-tauri\target\release\spike.exe --mode cold
@@ -50,7 +43,7 @@ Same ten presses.
 
 Same ten presses. This one is meant to feel slow.
 
-### Run 5 — hybrid
+### Run 4 — hybrid
 
 ```
 .\src-tauri\target\release\spike.exe --mode hybrid
@@ -72,7 +65,7 @@ Every number the HUD shows is also written to `%LOCALAPPDATA%\com.syedmuneeruddi
 
 ## Answer these five
 
-1. **Corners.** In any run, is the edge clean, or do you see a square blurred backdrop behind the rounded corners? Is the shadow worth keeping?
+1. **Corners.** In any run, is the edge clean, or do you see a square blurred backdrop behind the rounded corners?
 2. **Focus.** Press the hotkey from Chrome, VS Code, Windows Terminal and one full-screen app. Does typing land in the field immediately, every time?
 3. **`Ctrl+.`.** With the caret in the field, does the second item check and the HUD say `ok`?
 4. **`Alt+Shift`.** After a few presses, is your keyboard layout still the one you started with?

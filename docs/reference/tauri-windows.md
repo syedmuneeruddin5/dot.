@@ -16,8 +16,8 @@ Sources: the Tauri 2 docs at `v2.tauri.app`, the `wry`/`tao` sources at that ver
 - Windows 11 rounds a *top-level* window at **8 logical px**, but only when the window has a shadow (`WebviewWindowBuilder::shadow(true)`, the default).
 - With `shadow(false)` the window corners are **square**, so any CSS radius then shows the desktop through the corner.
 - A CSS radius larger than 8 (`14` was tried) disagrees with DWM's clip and the edge looks uneven. `0` (let DWM own it) and `8` (match it) both render clean.
-- Fallback for `shadow(false)`: `CreateRoundRectRgn` + `SetWindowRgn(hwnd, Some(region), true)` clips the whole window, acrylic included, at any radius. Corners are aliased and the region is not recomputed on resize or DPI change, so use it only when the shadow must be off.
-- Decision for `dot.`: shadow on, CSS radius `8`. Phase 7 can revisit when the shell is styled.
+- Fallback for `shadow(false)`: `CreateRoundRectRgn` + `SetWindowRgn(hwnd, Some(region), true)` clips the whole window, acrylic included. It was tried in the spike and the owner's run showed a native title bar, so it is **not** a safe fallback; treat the shadow as required. Corners are aliased and the region is not recomputed on resize or DPI change.
+- Decision for `dot.`: shadow on, CSS radius `8`, no shadow-off mode. Phase 7 can revisit when the shell is styled.
 
 ## Global shortcut
 

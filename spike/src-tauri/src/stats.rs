@@ -18,7 +18,6 @@ pub enum Effect {
 pub struct Config {
     pub mode: Mode,
     pub effect: Effect,
-    pub shadow: bool,
     pub radius: f64,
 }
 
@@ -27,7 +26,6 @@ impl Config {
         let mut cfg = Config {
             mode: Mode::Warm,
             effect: Effect::Acrylic,
-            shadow: true,
             radius: 8.0,
         };
         let mut i = 1;
@@ -47,10 +45,6 @@ impl Config {
                     } else {
                         Effect::Acrylic
                     };
-                    i += 2;
-                }
-                "--shadow" if i + 1 < args.len() => {
-                    cfg.shadow = args[i + 1] != "off";
                     i += 2;
                 }
                 "--radius" if i + 1 < args.len() => {
@@ -96,7 +90,6 @@ pub struct Stats {
 pub struct Summary {
     mode: &'static str,
     effect: &'static str,
-    shadow: bool,
     radius: f64,
     shortcut_ok: bool,
     presses: u32,
@@ -159,8 +152,7 @@ impl Stats {
         Summary {
             mode: self.cfg.mode_name(),
             effect: self.cfg.effect_name(),
-            shadow: self.cfg.shadow,
-            radius: if self.cfg.shadow { self.cfg.radius } else { 0.0 },
+            radius: self.cfg.radius,
             shortcut_ok: self.shortcut_ok,
             presses: self.presses,
             last_show_ms: self.last_show,

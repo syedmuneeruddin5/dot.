@@ -56,10 +56,9 @@ pub fn run() {
             }
             app.state::<Mutex<Stats>>().lock().unwrap().shortcut_ok = registered.is_ok();
             log::info!(
-                "dot-spike starting mode={} effect={} shadow={} shortcut_ok={} console_attached={console_attached}",
+                "dot-spike starting mode={} effect={} shortcut_ok={} console_attached={console_attached}",
                 cfg.mode_name(),
                 cfg.effect_name(),
-                cfg.shadow,
                 registered.is_ok()
             );
 

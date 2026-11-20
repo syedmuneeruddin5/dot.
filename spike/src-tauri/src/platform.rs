@@ -110,34 +110,3 @@ pub fn set_memory_level(win: &tauri::WebviewWindow, low: bool) {
 
 #[cfg(not(windows))]
 pub fn set_memory_level(_win: &tauri::WebviewWindow, _low: bool) {}
-
-/// Clip the window to a rounded region. Windows only rounds a window that has a shadow.
-#[cfg(windows)]
-pub fn round_window(win: &tauri::WebviewWindow, radius: f64) {
-    use windows::Win32::Graphics::Gdi::{CreateRoundRectRgn, SetWindowRgn};
-
-    let (Ok(hwnd), Ok(size)) = (win.hwnd(), win.outer_size()) else {
-        return;
-    };
-    let scale = win.scale_factor().unwrap_or(1.0);
-    let r = (radius * scale).round() as i32;
-    // shortcut: radius is fixed at creation, a DPI change or resize needs a fresh region
-    unsafe {
-        let region = CreateRoundRectRgn(
-            0,
-            0,
-            size.width as i32 + 1,
-            size.height as i32 + 1,
-            r * 2,
-            r * 2,
-        );
-        if SetWindowRgn(hwnd, Some(region), true) == 0 {
-            log::warn!("SetWindowRgn failed for radius {radius}");
-        } else {
-            log::info!("window clipped to radius {radius}");
-        }
-    }
-}
-
-#[cfg(not(windows))]
-pub fn round_window(_win: &tauri::WebviewWindow, _radius: f64) {}
