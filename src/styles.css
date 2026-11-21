@@ -1,0 +1,8 @@
+@import "tailwindcss";
+
+/* Placeholder values. From Phase 3 on, DESIGN.md is the only source of colour and type. */
+@theme {
+  --color-dot-bg: #111113;
+  --color-dot-text: #e6e6e4;
+  --color-dot-muted: #8a8a90;
+}

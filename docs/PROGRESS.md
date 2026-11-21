@@ -2,14 +2,12 @@
 
 The current phase and the questions still waiting on the owner. Update both in the same commit as the phase.
 
-The Phase 1 scaffold replaces `spike/`: that commit deletes the spike and starts the app at the repo root.
-
 ## Phases
 
 | Phase | Status | Commit | Note |
 | --- | --- | --- | --- |
 | 0 — Feasibility spike | done, signed off 2026-11-21 | `phase(0): feasibility spike` | throwaway code in `spike/`, report in `SPIKE-REPORT.md` |
-| 1 — Foundation and shortcut window | not started | — | |
+| 1 — Foundation and shortcut window | built, awaiting sign-off | `phase(1): foundation and the shortcut window` | app at the repo root, `spike/` deleted; opaque window, so the corners are square until Phase 7; config carries window, shortcut and logging only |
 | 2 — Run modes and system integration | not started | — | |
 | 3 — Design direction and visual shell | not started | — | creates `DESIGN.md` |
 | 4 — Editing engine | not started | — | |
@@ -19,6 +17,15 @@ The Phase 1 scaffold replaces `spike/`: that commit deletes the spike and starts
 | 8 — Checked items move to the bottom | not started | — | |
 | 9 — Priority | not started | — | |
 | 10 — History | not started | — | |
+
+## Phase 1 checks the owner still owes
+
+- Release build with `--debug`: log lines visible in the terminal that launched it (the Phase 0 check that carried over).
+- Hotkey from a full-screen app: the window takes keyboard focus.
+- `vertical_anchor` tuned by eye, and a size or anchor change surviving a restart.
+- The square card is acceptable until Phase 7.
+- With a second monitor: the window opens on the monitor under the mouse (untested on this machine).
+
 
 ## Open questions
 

@@ -4,6 +4,15 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>dot.</title>
+    <!-- Painted before the stylesheet loads, so the window never flashes white. Matches --color-dot-bg. -->
+    <style>
+      html,
+      body,
+      #root {
+        height: 100%;
+        background: #111113;
+      }
+    </style>
   </head>
 
   <body>

@@ -1,0 +1,17 @@
+# dot. configuration. Read once at startup — restart to apply.
+# A missing key falls back to the default shown here; the startup log prints what was used.
+
+[window]
+# Fixed size in logical pixels.
+width = 560
+height = 420
+# The window's centre, as a fraction of the monitor's work area (0 = top, 1 = bottom).
+vertical_anchor = 0.42
+
+[shortcut]
+# Global shortcut that shows and hides the window.
+toggle = "Alt+Shift+N"
+
+[logging]
+# trace | debug | info | warn | error. `--debug` and `--log <level>` override this.
+level = "info"

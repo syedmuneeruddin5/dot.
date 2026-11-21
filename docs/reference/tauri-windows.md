@@ -14,6 +14,7 @@ Sources: the Tauri 2 docs at `v2.tauri.app`, the `wry`/`tao` sources at that ver
 ## Rounded corners and shadow
 
 - Windows 11 rounds a *top-level* window at **8 logical px**, but only when the window has a shadow (`WebviewWindowBuilder::shadow(true)`, the default).
+- **Phase 1 measured the exception:** an *opaque* frameless window (`transparent: false`) with the shadow on is **not** rounded — the corners are square. Rounding was only ever observed on a transparent window. The rounded card therefore needs transparency (Phase 7), not just the shadow.
 - With `shadow(false)` the window corners are **square**, so any CSS radius then shows the desktop through the corner.
 - A CSS radius larger than 8 (`14` was tried) disagrees with DWM's clip and the edge looks uneven. `0` (let DWM own it) and `8` (match it) both render clean.
 - Fallback for `shadow(false)`: `CreateRoundRectRgn` + `SetWindowRgn(hwnd, Some(region), true)` clips the whole window, acrylic included. It was tried in the spike and the owner's run showed a native title bar, so it is **not** a safe fallback; treat the shadow as required. Corners are aliased and the region is not recomputed on resize or DPI change.
@@ -43,6 +44,14 @@ Sources: the Tauri 2 docs at `v2.tauri.app`, the `wry`/`tao` sources at that ver
 - Only attach when the CLI asks for it (`--debug`); otherwise a stray console window appears.
 - The log plugin's file target works regardless and is the source of truth for measurements.
 - `std::process::exit` does not run destructors; buffered log lines are lost (seen with `--selftest`). Flush the logger before any early exit.
+
+## Logging plugin
+
+- `tauri-plugin-log` 2.10.2. `Builder::new().level(LevelFilter)` then `.targets([..])`, which *replaces* the defaults (`Stdout` + `LogDir`).
+- `Target::new(TargetKind::Folder { path, file_name: Some("dot".into()) })` writes into an explicit directory and **creates it** first; `file_name` is written without extension. `TargetKind::LogDir` would land in `%LOCALAPPDATA%\<identifier>\logs`, not the `%APPDATA%\dot` the PRD fixes.
+- Rotation: `.max_file_size(bytes)` (the default is only 40 000) with `.rotation_strategy(RotationStrategy::KeepOne)`, and `.timezone_strategy(TimezoneStrategy::UseLocal)` because the default is UTC.
+- The level has to be decided before the plugin is built, so config and CLI flags are parsed first; anything they want to report is logged from `setup`, once the logger exists.
+- `log::logger().flush()` before `app.exit(0)`: the exit path does not flush buffered lines.
 
 ## Window placement
 

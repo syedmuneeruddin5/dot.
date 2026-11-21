@@ -1,12 +1,12 @@
 [package]
-name = "spike"
+name = "dot"
 version = "0.1.0"
-description = "Phase 0 feasibility spike for dot."
+description = "A keyboard-first to-do window."
 authors = ["Syed Muneer"]
 edition = "2024"
 
 [lib]
-name = "spike_lib"
+name = "dot_lib"
 crate-type = ["staticlib", "cdylib", "rlib"]
 
 [build-dependencies]
@@ -18,10 +18,9 @@ tauri-plugin-global-shortcut = "2"
 tauri-plugin-log = "2"
 log = "0.4"
 serde = { version = "1", features = ["derive"] }
-serde_json = "1"
+toml = "0.9"
 
 [target."cfg(windows)".dependencies]
-webview2-com = "0.39"
 windows = { version = "0.62", features = [
   "Win32_Foundation",
   "Win32_Security",
