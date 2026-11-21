@@ -14,9 +14,8 @@ The current phase and the questions still waiting on the owner. Update both in t
 | 5 — Persistence and logical days | not started | — | |
 | 6 — Undo, redo and move | not started | — | v0.1 milestone |
 | 7 — Acrylic background | not started | — | |
-| 8 — Checked items move to the bottom | not started | — | |
-| 9 — Priority | not started | — | |
-| 10 — History | not started | — | |
+| 8 — Priority and ordering | not started | — | one ordering implementation: priority groups, checked items sinking within their group |
+| 9 — History | not started | — | |
 
 ## Phase 1 outcome
 
@@ -35,5 +34,5 @@ Verified on this machine: release build creates the config and log, `--debug` at
 | 4 | Multi-line paste becomes multiple items | open |
 | 4 | Caret on open goes to the end of the last item | open |
 | 8 | Where an unchecked item returns to | open |
-| 9 | Priority cycle order | open |
-| 10 | Copy-to-today: checked state, and whether empty days appear | open |
+| 8 | Priority cycle order | open |
+| 9 | Copy-to-today: checked state, and whether empty days appear | open |

@@ -75,12 +75,11 @@ Built with **Tauri v2 (Rust) + React** for fast startup and low idle memory. The
 - Config file, terminal logging flag, tray icon toggle, launch-at-login toggle, run modes.
 - Empty state: one unchecked box with the caret next to it.
 
-**3.2 Post-core (added one at a time, Phases 7–10)**
+**3.2 Post-core (added one at a time, Phases 7–9)**
 
 1. Acrylic blur background.
-2. Checked items move to the bottom (of their priority group once priority exists).
-3. Three-level priority (red, yellow, green), shown as a faint tint and slightly larger gaps between groups.
-4. History view (today plus 6 previous days) with copy-to-today.
+2. Three-level priority (red, yellow, green), shown as a faint tint and slightly larger gaps between groups, with checked items sinking to the bottom of their group.
+3. History view (today plus 6 previous days) with copy-to-today.
 
 **3.3 Future (not built now)** Settings window, drag-to-reorder, per-item timer. Architecture and data must not block them (stable item IDs, versioned file schema, configurable keybindings).
 
@@ -126,9 +125,9 @@ Cloud sync, accounts, mobile, sub-tasks or nesting, due dates, reminders, notifi
 - If the window is open when 4:00 passes, it stays on the old list until it is next opened.
 - Both checked and unchecked items are kept in history.
 
-**5.5 Ordering (after Phases 8–9)** Groups top to bottom: red (high), yellow, green, then no priority. Within each group, manual order, with checked items at the bottom of that group. Groups are not labeled by headings. A slightly larger gap separates groups.
+**5.5 Ordering (Phase 8)** Groups top to bottom: red (high), yellow, green, then no priority. Within each group, manual order, with checked items at the bottom of that group. Groups are not labeled by headings. A slightly larger gap separates groups.
 
-**5.6 History (Phase 10)**
+**5.6 History (Phase 9)**
 
 - Shows today plus the 6 previous logical days as cards. Each card shows the day name (except today and yesterday) and a gradient-blurred peek at its items.
 - Opening a card shows the same list UI, read-mostly. A copy icon (same style as the history icon) copies all items (checked and unchecked, with their state) to today's list, then switches to today **\[Confirm state handling and whether empty days appear\]**.
@@ -149,7 +148,7 @@ Cloud sync, accounts, mobile, sub-tasks or nesting, due dates, reminders, notifi
 | Editor | No editor framework (no Tiptap, Lexical, ProseMirror, BlockNote). One auto-growing `<textarea>` per item with custom focus management. Use CSS `field-sizing: content` where supported, with a small fallback for other webviews later |
 | State | Zustand. App-level undo stack (own implementation, small) |
 | Validation | Zod for file schemas |
-| Drag (Phase 11+) | dnd-kit or Pragmatic drag-and-drop, decided at that time |
+| Drag (Phase 10+) | dnd-kit or Pragmatic drag-and-drop, decided at that time |
 | Tooling | Vitest for frontend logic, Rust unit tests for day logic and storage, Biome for lint and format |
 
 **6.2 Responsibilities**
@@ -185,7 +184,7 @@ Cloud sync, accounts, mobile, sub-tasks or nesting, due dates, reminders, notifi
 }
 ```
 
-Array order is the manual order. `priority` is 0 (none) to 3 and exists from v1 so Phase 9 needs no migration.
+Array order is the manual order. `priority` is 0 (none) to 3 and exists from v1 so Phase 8 needs no migration.
 
 **6.7 Undo** Native textarea undo cannot span items. Implement one app-level history of list snapshots covering edits, splits, merges, deletes, checks and moves. Typing is grouped into chunks (pause or boundary based). Undo history clears when the day changes.
 
@@ -285,18 +284,14 @@ Each phase ends with an owner checkpoint. Do not continue until approved.
 
 **Goal:** the translucent look, with no performance regression. **Build:** Tauri's window effects (acrylic) with a transparent webview; handle rounded-corner outcome as decided in Phase 0 and the owner's preference; graceful fallback when unsupported. Re-measure show latency and RAM. **Owner checks:** look on varied wallpapers; no lag on open; numbers still acceptable.
 
-### Phase 8 — Checked items move to the bottom
+### Phase 8 — Priority and ordering
 
-**Goal:** done items sink out of the way. **Build:** a checked item animates to the bottom of the list; unchecking returns it to a sensible position **\[Confirm\]**; undo works with it; manual move interacts sensibly with it. **Owner checks:** the motion, and the edge cases of check, uncheck and undo.
+**Goal:** done items sink out of the way, inside a minimal three-level priority with no extra chrome. **Build:** a colored circle at the right of the item's line, hidden until the row is hovered or has the caret, dim until the circle itself is hovered; click cycles none, red, yellow, green (cycle order **\[Confirm\]**); faint row tint; larger gaps between groups; ordering per §5.5, with a checked item animating to the bottom of its group and unchecking returning it to a sensible position **\[Confirm\]**; `Enter` inheritance; undo support. **Owner checks:** discoverability without clutter, tint strength, group spacing, and the motion and edge cases of check, uncheck, undo and manual move.
 
-### Phase 9 — Priority
-
-**Goal:** minimal three-level priority with no extra chrome. **Build:** a colored circle at the right of the item's line, hidden until the row is hovered or has the caret, dim until the circle itself is hovered; click cycles none, red, yellow, green (cycle order **\[Confirm\]**); faint row tint; larger gaps between groups; ordering per §5.5 (checked items now sink within their group); `Enter` inheritance; undo support. **Owner checks:** discoverability without clutter, tint strength, group spacing, behavior with checked items.
-
-### Phase 10 — History
+### Phase 9 — History
 
 **Goal:** look back a week and reuse a past list. **Build:** a history icon near the top right, dim and appearing only when the mouse is near the top; history view of today plus 6 days as cards with day names and blurred gradient peeks; open a card to see its list; copy-to-today icon; keyboard navigation and `Esc` behavior. Resolve the **\[Confirm\]** items in §5.6. **Owner checks:** card visuals, copying, switching back to today, performance of opening history.
 
-### Phase 11+ — Future (separate planning)
+### Phase 10+ — Future (separate planning)
 
 Settings window, drag-to-reorder, per-item timer, and cross-platform builds. Each gets its own short PRD after v1 is in use.
