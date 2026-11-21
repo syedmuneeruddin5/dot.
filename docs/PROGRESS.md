@@ -7,7 +7,7 @@ The current phase and the questions still waiting on the owner. Update both in t
 | Phase | Status | Commit | Note |
 | --- | --- | --- | --- |
 | 0 — Feasibility spike | done, signed off 2026-11-21 | `phase(0): feasibility spike` | throwaway code in `spike/`, report in `SPIKE-REPORT.md` |
-| 1 — Foundation and shortcut window | built, awaiting sign-off | `phase(1): foundation and the shortcut window` | app at the repo root, `spike/` deleted; opaque window, so the corners are square until Phase 7; config carries window, shortcut and logging only |
+| 1 — Foundation and shortcut window | done, signed off 2026-11-21 | `phase(1): foundation and the shortcut window` | app at the repo root, `spike/` deleted; opaque window, so the corners are square until Phase 7; config carries window, shortcut and logging only |
 | 2 — Run modes and system integration | not started | — | |
 | 3 — Design direction and visual shell | not started | — | creates `DESIGN.md` |
 | 4 — Editing engine | not started | — | |
@@ -18,14 +18,9 @@ The current phase and the questions still waiting on the owner. Update both in t
 | 9 — Priority | not started | — | |
 | 10 — History | not started | — | |
 
-## Phase 1 checks the owner still owes
+## Phase 1 outcome
 
-- Release build with `--debug`: log lines visible in the terminal that launched it (the Phase 0 check that carried over).
-- Hotkey from a full-screen app: the window takes keyboard focus.
-- `vertical_anchor` tuned by eye, and a size or anchor change surviving a restart.
-- The square card is acceptable until Phase 7.
-- With a second monitor: the window opens on the monitor under the mouse (untested on this machine).
-
+Verified on this machine: release build creates the config and log, `--debug` attaches to the console, the shortcut registers, the window lands at the computed spot on the mouse's monitor, `Esc` and focus loss hide, `Ctrl+Q` quits, a size/anchor change survives a restart, and a broken config falls back to defaults without being rewritten. The owner accepted the square card until Phase 7 and the TypeScript pin at `~6.0.3`. Placement on a second monitor stays unverified — this machine has one.
 
 ## Open questions
 

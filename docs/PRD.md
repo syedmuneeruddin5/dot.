@@ -114,7 +114,7 @@ Cloud sync, accounts, mobile, sub-tasks or nesting, due dates, reminders, notifi
 
 **5.3 Window rules**
 
-- Frameless, fixed size from config, centered horizontally, and vertically slightly above center. The configurable anchor is the **window's centre** as a fraction of the work area, not its top edge. Phase 0 recommends 560×420 at 42%; tune by eye in Phase 1.
+- Frameless, fixed size from config, centered horizontally, and vertically slightly above center. The configurable anchor is the **window's centre** as a fraction of the work area, not its top edge. Set in Phase 1 to 560×420 at 42%; tune by eye in the config.
 - Shown on the monitor containing the mouse cursor. Not in the taskbar, always on top while open.
 - Clicking the space around the window, or `Esc`, dismisses it. The exit animation must not delay hiding noticeably.
 
@@ -193,8 +193,8 @@ Array order is the manual order. `priority` is 0 (none) to 3 and exists from v1 
 
 | Key | Default |
 | --- | --- |
-| `window.width`, `window.height` | set in Phase 1 |
-| `window.vertical_anchor` | tuned in Phase 1 |
+| `window.width`, `window.height` | `560`, `420` |
+| `window.vertical_anchor` | `0.42` (the window's centre, as a fraction of the work area) |
 | `shortcut.toggle` | `Alt+Shift+N` |
 | `keybindings.toggle_done`, `keybindings.move_up`, `keybindings.move_down` | `Ctrl+.`, `Alt+Up`, `Alt+Down` |
 | `behavior.run_mode` | from Phase 0 |
@@ -259,7 +259,7 @@ Each phase ends with an owner checkpoint. Do not continue until approved.
 
 ### Phase 1 — Foundation and the shortcut window
 
-**Goal:** the real project skeleton, and a window that appears and disappears correctly. **Build:** project scaffold (Tauri v2, Vite, React, TS, Tailwind, shadcn/Base UI, Biome, Vitest); platform module; config loader with commented defaults; logging with `--debug` and `--log`; Rust-created hidden window; global shortcut toggle; `Esc` and blur dismissal; fixed size, position and monitor logic from config; focus fix from Phase 0 findings. The UI is just a dark rounded rectangle with "Today". Warm mode only. **Out of scope:** list, persistence, tray, other modes. **Owner checks:** hotkey opens a centered dark window on the right monitor; `Esc` and click-outside close it; changing config size and anchor and restarting works; logs appear in the terminal from a release build.
+**Goal:** the real project skeleton, and a window that appears and disappears correctly. **Build:** project scaffold (Tauri v2, Vite, React, TS, Tailwind, Biome, Vitest; shadcn/Base UI waits for Phase 3); platform module; config loader with commented defaults; logging with `--debug` and `--log`; Rust-created hidden window; global shortcut toggle; `Esc` and blur dismissal; fixed size, position and monitor logic from config; focus fix from Phase 0 findings. The UI is just a dark rectangle with "Today"; an opaque window is not rounded on Windows, so the rounded card arrives with transparency in Phase 7. Warm mode only. **Out of scope:** list, persistence, tray, other modes. **Owner checks:** hotkey opens a centered dark window on the right monitor; `Esc` and click-outside close it; changing config size and anchor and restarting works; logs appear in the terminal from a release build.
 
 ### Phase 2 — Run modes and system integration
 
