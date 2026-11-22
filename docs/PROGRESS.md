@@ -8,7 +8,7 @@ The current phase and the questions still waiting on the owner. Update both in t
 | --- | --- | --- | --- |
 | 0 — Feasibility spike | done, signed off 2026-11-21 | `phase(0): feasibility spike` | throwaway code in `spike/`, report in `SPIKE-REPORT.md` |
 | 1 — Foundation and shortcut window | done, signed off 2026-11-21 | `phase(1): foundation and the shortcut window` | app at the repo root, `spike/` deleted; opaque window, so the corners are square until Phase 7; config carries window, shortcut and logging only |
-| 2 — Run modes and system integration | built 2026-11-22, awaiting owner sign-off | `phase(2): run modes and system integration` | `warm`, `cold`, `hybrid`; single instance; `--quit`; tray; autostart; shortcut-failure surface; show/hide/paint timings |
+| 2 — Run modes and system integration | done, signed off 2026-11-22 | `phase(2): run modes and system integration` | `warm`, `cold`, `hybrid`; single instance; `--quit`; tray; autostart; shortcut-failure surface; show/hide/paint timings |
 | 3 — Design direction and visual shell | not started | — | creates `DESIGN.md` |
 | 4 — Editing engine | not started | — | |
 | 5 — Persistence and logical days | not started | — | |
