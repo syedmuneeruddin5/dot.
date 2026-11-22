@@ -14,9 +14,15 @@ A keyboard-first to-do window: a global hotkey opens a small dark list, `Esc` hi
 4. `DESIGN.md` — from Phase 3 on, the only source of colour, spacing, radius, type and motion values.
 5. `SPIKE-REPORT.md` — from Phase 0 on, the numbers the defaults came from.
 
+## Docs stay true
+
+A phase is not done while a doc it touched still contradicts it. The spec-like docs — this file, `docs/PRD.md`, `GLOSSARY.md`, `docs/adr/`, `DESIGN.md`, `SPIKE-REPORT.md` — change only with the owner's yes, asked once in the phase report; a typo fix is still an edit. `PROGRESS.md` and `docs/reference/` stay agent-written; only a doc that blocks the code interrupts a phase early.
+
+Check at every phase report: a `[Confirm]` answered, an ADR contradicted, a `DESIGN.md` value changed, a path or command renamed.
+
 ## Phase gate
 
-Build one phase, then stop and report: what was built, how to run it, what is unresolved, which `[Confirm]` items were hit. Wait for approval. Never start the next phase, and never leave the repo unrunnable.
+Build one phase, then stop and report: what was built, how to run it, what is unresolved, which `[Confirm]` items were hit, and which doc edits you propose. Wait for approval. Never start the next phase, and never leave the repo unrunnable.
 
 One commit per phase:
 
@@ -32,7 +38,7 @@ How: Zustand list state, one auto-growing textarea per item, custom caret and ke
 ## Non-negotiables
 
 - Never lose an item. Atomic writes, flush on hide and exit, corrupt files renamed and survived.
-- No network requests, ever. No background timers or polling.
+- No network requests, ever.
 - Keyboard first, no chrome: nothing on screen that isn't the list.
 - Rust owns the system — window, shortcut, tray, config, storage, logical day, logging. React owns the screen — render, keyboard, motion, undo.
 - Windows-specific code stays behind the `platform` module; core logic stays portable.
@@ -43,19 +49,17 @@ How: Zustand list state, one auto-growing textarea per item, custom caret and ke
 
 Every animation uses Motion. Values come from `DESIGN.md`, never from a component. Craft follows the `emil-design-eng` skill. Motion stays quick and purposeful, and never blocks typing or delays a hide.
 
-## Ask before
-
-1. Adding a dependency.
-2. Changing the day-file schema, name or location.
-3. Adding a colour, spacing, radius or motion value that `DESIGN.md` doesn't have.
-4. Doing work from a later phase.
-5. Deciding a `[Confirm]` item.
-
 ## Testing
 
 Test what would silently lose an item or mis-date a day: day arithmetic, storage, undo, ordering. Nothing else.
 
 A pre-commit hook runs `pnpm lint` and `cargo fmt --check`. Enable it once per clone: `git config core.hooksPath .githooks`.
+
+## Subagents
+
+Context is the scarce resource: delegate what would otherwise spend the main thread on reading, searching or trawling logs — research into an external API or library, a search across many files, a bug whose cause is not yet obvious, a test or build run, an independent review of a finished phase. What needs the contract's judgement stays here: decisions, `[Confirm]` items, the phase report and the commit. A fix you can make without reading past the open file stays put too.
+
+A subagent starts with nothing, so name the constraints that bind it. It returns a short report — the conclusion, `file:line` where it matters, no file contents, no transcript — and writes anything durable to a file, so the main thread holds a pointer and does not re-read what the subagent already read. It may edit only inside the scope you name, never commits, and never speaks to the owner. Dispatch independent work together.
 
 ## Reference
 
