@@ -7,7 +7,44 @@ const DEFAULT_CONFIG: &str = include_str!("../config.default.toml");
 pub struct Config {
     pub window: Window,
     pub shortcut: Shortcut,
+    pub behavior: Behavior,
+    pub ui: Ui,
+    pub startup: Startup,
     pub logging: Logging,
+}
+
+/// How much of the app stays resident while hidden. See PRD §6.4.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub enum Mode {
+    Warm,
+    Cold,
+    Hybrid,
+}
+
+impl Mode {
+    pub fn parse(text: &str) -> Option<Self> {
+        Some(match text.trim().to_ascii_lowercase().as_str() {
+            "warm" => Self::Warm,
+            "cold" => Self::Cold,
+            "hybrid" => Self::Hybrid,
+            _ => return None,
+        })
+    }
+
+    pub fn name(self) -> &'static str {
+        match self {
+            Self::Warm => "warm",
+            Self::Cold => "cold",
+            Self::Hybrid => "hybrid",
+        }
+    }
+}
+
+impl Config {
+    /// Validation normalises `run_mode`, so this only falls back if it was skipped.
+    pub fn mode(&self) -> Mode {
+        Mode::parse(&self.behavior.run_mode).unwrap_or(Mode::Hybrid)
+    }
 }
 
 #[derive(Clone, Debug, Deserialize, PartialEq)]
@@ -39,6 +76,51 @@ impl Default for Shortcut {
     fn default() -> Self {
         Self {
             toggle: "Alt+Shift+N".into(),
+        }
+    }
+}
+
+#[derive(Clone, Debug, Deserialize, PartialEq)]
+#[serde(default)]
+pub struct Behavior {
+    pub run_mode: String,
+    /// Hybrid only: destroy the hidden window after this many idle minutes. `0` = never.
+    pub hybrid_idle_destroy_minutes: i64,
+}
+
+impl Default for Behavior {
+    fn default() -> Self {
+        Self {
+            run_mode: "hybrid".into(),
+            hybrid_idle_destroy_minutes: 10,
+        }
+    }
+}
+
+#[derive(Clone, Debug, Deserialize, PartialEq)]
+#[serde(default)]
+pub struct Ui {
+    pub show_tray_icon: bool,
+}
+
+impl Default for Ui {
+    fn default() -> Self {
+        Self {
+            show_tray_icon: true,
+        }
+    }
+}
+
+#[derive(Clone, Debug, Deserialize, PartialEq)]
+#[serde(default)]
+pub struct Startup {
+    pub launch_at_login: bool,
+}
+
+impl Default for Startup {
+    fn default() -> Self {
+        Self {
+            launch_at_login: true,
         }
     }
 }
@@ -138,6 +220,24 @@ fn validate(config: &mut Config, notes: &mut Vec<String>) {
             config.window.vertical_anchor = clamped;
         }
     }
+
+    if Mode::parse(&config.behavior.run_mode).is_none() {
+        notes.push(format!(
+            "behavior.run_mode {:?} is not warm, cold or hybrid; using {}",
+            config.behavior.run_mode,
+            Behavior::default().run_mode
+        ));
+        config.behavior.run_mode = Behavior::default().run_mode;
+    }
+    if config.behavior.hybrid_idle_destroy_minutes < 0 {
+        notes.push(format!(
+            "behavior.hybrid_idle_destroy_minutes {} is negative; using {}",
+            config.behavior.hybrid_idle_destroy_minutes,
+            Behavior::default().hybrid_idle_destroy_minutes
+        ));
+        config.behavior.hybrid_idle_destroy_minutes =
+            Behavior::default().hybrid_idle_destroy_minutes;
+    }
 }
 
 #[cfg(test)]
@@ -178,5 +278,39 @@ mod tests {
         assert_eq!(config.window.width, Window::default().width);
         assert_eq!(config.window.vertical_anchor, 1.0);
         assert_eq!(notes.len(), 2);
+    }
+
+    #[test]
+    fn run_mode_is_parsed_case_insensitively() {
+        assert_eq!(Mode::parse(" Cold "), Some(Mode::Cold));
+        assert_eq!(Mode::parse("HYBRID"), Some(Mode::Hybrid));
+        assert_eq!(Mode::parse("lukewarm"), None);
+    }
+
+    #[test]
+    fn an_unknown_run_mode_falls_back_to_hybrid() {
+        let mut config = Config::default();
+        config.behavior.run_mode = "lukewarm".into();
+        let mut notes = Vec::new();
+
+        validate(&mut config, &mut notes);
+
+        assert_eq!(config.mode(), Mode::Hybrid);
+        assert_eq!(notes.len(), 1);
+    }
+
+    #[test]
+    fn a_negative_idle_destroy_falls_back() {
+        let mut config = Config::default();
+        config.behavior.hybrid_idle_destroy_minutes = -5;
+        let mut notes = Vec::new();
+
+        validate(&mut config, &mut notes);
+
+        assert_eq!(
+            config.behavior.hybrid_idle_destroy_minutes,
+            Behavior::default().hybrid_idle_destroy_minutes
+        );
+        assert_eq!(notes.len(), 1);
     }
 }

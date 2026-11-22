@@ -4,7 +4,7 @@ use tauri::{AppHandle, PhysicalPosition, WebviewUrl, WebviewWindow, WebviewWindo
 
 /// Created hidden from async Rust, never from a synchronous command (deadlock risk on Windows).
 pub fn create(app: &AppHandle, config: &WindowConfig) -> tauri::Result<WebviewWindow> {
-    WebviewWindowBuilder::new(app, "main", WebviewUrl::App("index.html".into()))
+    let window = WebviewWindowBuilder::new(app, "main", WebviewUrl::App("index.html".into()))
         .title("dot.")
         .inner_size(config.width, config.height)
         .resizable(false)
@@ -15,7 +15,24 @@ pub fn create(app: &AppHandle, config: &WindowConfig) -> tauri::Result<WebviewWi
         .skip_taskbar(true)
         .visible(false)
         .focused(false)
-        .build()
+        .build()?;
+
+    // Cold and hybrid recreate the window, so the handler belongs to every creation.
+    #[cfg(not(debug_assertions))]
+    {
+        use tauri::{Manager, WindowEvent};
+
+        let hidden = window.clone();
+        window.on_window_event(move |event| {
+            if let WindowEvent::Focused(false) = event
+                && hidden.is_visible().unwrap_or(false)
+            {
+                crate::dismiss(hidden.app_handle());
+            }
+        });
+    }
+
+    Ok(window)
 }
 
 /// Called on every show: the monitor under the mouse can change while the window is warm.

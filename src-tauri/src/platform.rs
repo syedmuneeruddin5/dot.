@@ -57,3 +57,37 @@ pub fn cursor_pos() -> (f64, f64) {
 pub fn cursor_pos() -> (f64, f64) {
     (0.0, 0.0)
 }
+
+/// Best effort: WebView2's memory usage target. It is posted to the main thread and returns
+/// before it runs, so callers must not assume the level has changed yet (PRD §6.4).
+#[cfg(windows)]
+pub fn set_memory_level(window: &tauri::WebviewWindow, low: bool) {
+    use webview2_com::Microsoft::Web::WebView2::Win32::{
+        COREWEBVIEW2_MEMORY_USAGE_TARGET_LEVEL, ICoreWebView2_19,
+    };
+    use windows::core::Interface;
+
+    let _ = window.with_webview(move |platform| unsafe {
+        let core = match platform.controller().CoreWebView2() {
+            Ok(core) => core,
+            Err(err) => {
+                log::warn!("memory target: CoreWebView2 unavailable: {err}");
+                return;
+            }
+        };
+        let core = match core.cast::<ICoreWebView2_19>() {
+            Ok(core) => core,
+            Err(err) => {
+                log::warn!("memory target: ICoreWebView2_19 unavailable: {err}");
+                return;
+            }
+        };
+        let level = COREWEBVIEW2_MEMORY_USAGE_TARGET_LEVEL(if low { 1 } else { 0 });
+        if let Err(err) = core.SetMemoryUsageTargetLevel(level) {
+            log::warn!("memory target: {err}");
+        }
+    });
+}
+
+#[cfg(not(windows))]
+pub fn set_memory_level(_window: &tauri::WebviewWindow, _low: bool) {}

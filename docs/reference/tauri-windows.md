@@ -58,3 +58,30 @@ Sources: the Tauri 2 docs at `v2.tauri.app`, the `wry`/`tao` sources at that ver
 - `monitor.work_area()` is already in physical pixels and excludes the taskbar; `monitor.scale_factor()` converts logical to physical.
 - Size: `(560 * scale).round()`, position: `area.position + (area.size - window_size) / 2` horizontally.
 - A "vertical anchor" must be defined as **the window's centre** as a fraction of the work area, not its top edge, or the card sits low by half its height.
+
+## Building the release app
+
+- Use `pnpm tauri build` (or `cargo tauri build`). A bare `cargo build --release` compiles the app in **dev** mode: `tauri-build` sets `cfg(dev)` from `tauri`'s `custom-protocol` feature, and only the CLI enables it.
+- In dev mode the window loads `build.devUrl` (`http://localhost:1420`). With no dev server running it shows "localhost refused to connect", no frontend code runs, and nothing else looks broken — the Rust side logs normally. Verified 2026-11-22.
+- `pnpm tauri build` also runs `beforeBuildCommand`, so the bundled `dist` is current.
+
+## Single instance
+
+- `tauri-plugin-single-instance` 2.5.5. `.plugin(tauri_plugin_single_instance::init(|app, args, cwd| ..))` must be the **first** plugin: its check runs in the plugin's own `setup`, before the app's.
+- The second process never reaches `run`; it forwards its args (including `argv[0]`) and exits. The callback runs on the first instance's main thread, inside the `WM_COPYDATA` handler, and Windows grants it the right to bring the window forward.
+- On Windows the lock is a named mutex plus a hidden message window; the second instance waits up to 10 s for the first to take the args.
+- Tauri releases the lock in `cleanup_before_exit`, so `std::process::exit` must not be used without `tauri_plugin_single_instance::destroy` first.
+
+## Tray icon
+
+- Needs the `tray-icon` feature on `tauri`. `TrayIconBuilder::new().icon(..).tooltip(..).menu(&menu).on_menu_event(..).build(app)`.
+- `TrayIcon` is reference-counted and **removed when the last handle drops**, so `app.manage(tray)` (or any long-lived owner) is required.
+- Menu: `MenuItem::with_id(app, "open", "Open", true, None::<&str>)` and `Menu::with_items(app, &[&open, &quit])`; match `event.id().as_ref()` in the handler.
+- `app.default_window_icon()` comes from `bundle.icon` in `tauri.conf.json`; it is `None` when no icon is configured, and the tray then has nothing to show.
+- Tooltip is unsupported on Linux; `title` is unsupported on Windows.
+
+## Autostart
+
+- `tauri-plugin-autostart` 2.7.0. `.plugin(tauri_plugin_autostart::init(MacosLauncher::LaunchAgent, None))`, then `app.autolaunch().enable()`, `.disable()` and `.is_enabled()`.
+- No capability is needed when it is driven from Rust; the JS API would need `autostart:allow-*`.
+- The plugin registers **the running executable**. Enabling it from a dev build would put `target\debug\dot.exe` in `HKCU\...\Run`, so `dot` only applies the setting in release builds.
