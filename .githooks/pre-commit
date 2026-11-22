@@ -1,0 +1,4 @@
+#!/bin/sh
+# Fast checks only; the build and the tests stay at the phase gate.
+pnpm lint || exit 1
+(cd src-tauri && cargo fmt --check) || exit 1

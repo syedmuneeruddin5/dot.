@@ -37,7 +37,7 @@ How: Zustand list state, one auto-growing textarea per item, custom caret and ke
 - Rust owns the system — window, shortcut, tray, config, storage, logical day, logging. React owns the screen — render, keyboard, motion, undo.
 - Windows-specific code stays behind the `platform` module; core logic stays portable.
 - pnpm only, never npm or yarn.
-- Logging is verified on a release build with `--debug`, not only in dev.
+- Logging is verified on a release build with `--debug`, not only in dev. A release build is `pnpm tauri build`; a bare `cargo build --release` is still a dev build and loads `localhost:1420`.
 
 ## Motion
 
@@ -54,6 +54,8 @@ Every animation uses Motion. Values come from `DESIGN.md`, never from a componen
 ## Testing
 
 Test what would silently lose an item or mis-date a day: day arithmetic, storage, undo, ordering. Nothing else.
+
+A pre-commit hook runs `pnpm lint` and `cargo fmt --check`. Enable it once per clone: `git config core.hooksPath .githooks`.
 
 ## Reference
 
