@@ -215,7 +215,7 @@ Array order is the manual order. `priority` is 0 (none) to 3 and exists from v1 
 
 **6.11 Cross-platform readiness** Keep Windows-specific code in a `platform` module behind a small interface (window effects, focus quirks, console attach). Core logic must not depend on Windows.
 
-**6.12 Performance rules** Release profile tuned for size and speed (LTO, single codegen unit, strip, panic abort). No network requests at all. No background timers or polling. Minimal dependencies. Fonts and icons bundled and tree-shaken. Measure RAM across all processes (the app plus the msedgewebview2 processes), not just the main one.
+**6.12 Performance rules** Release profile tuned for size and speed (LTO, single codegen unit, strip, panic abort). No network requests at all. No polling or periodic wakeups. Minimal dependencies. Fonts and icons bundled and tree-shaken. Measure RAM across all processes (the app plus the msedgewebview2 processes), not just the main one.
 
 ## 7. UI/UX guidelines
 
