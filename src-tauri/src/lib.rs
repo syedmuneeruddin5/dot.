@@ -250,7 +250,9 @@ fn show(app: &AppHandle) {
     let started = Instant::now();
 
     // A pending hybrid destroy is now stale.
-    app.state::<Runtime>().generation.fetch_add(1, Ordering::SeqCst);
+    app.state::<Runtime>()
+        .generation
+        .fetch_add(1, Ordering::SeqCst);
     // Taken by `painted`, so a cold window can report as soon as its page mounts.
     *app.state::<Runtime>().show_started.lock().unwrap() = Some(started);
 
@@ -334,7 +336,11 @@ fn schedule_idle_destroy(app: &AppHandle, minutes: i64) {
     if minutes <= 0 {
         return;
     }
-    let generation = app.state::<Runtime>().generation.fetch_add(1, Ordering::SeqCst) + 1;
+    let generation = app
+        .state::<Runtime>()
+        .generation
+        .fetch_add(1, Ordering::SeqCst)
+        + 1;
     let app = app.clone();
     std::thread::spawn(move || {
         std::thread::sleep(Duration::from_secs(minutes as u64 * 60));
