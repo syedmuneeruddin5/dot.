@@ -4,6 +4,35 @@ Verified 2026-11-22 on Windows 11, release build. Every command here was run fro
 
 Build first: `pnpm tauri build`. A bare `cargo build --release` loads `localhost:1420` and no frontend code runs (see `tauri-windows.md`).
 
+## Dev preview
+
+For UI work, `pnpm tauri dev` is the preview. A standalone `pnpm dev` is not: it has no
+window, and its Vite survives as an orphan on port 1420 that blocks the next
+`pnpm tauri dev`. Verified 2026-11-29.
+
+```powershell
+pnpm tauri dev   # background; compiles, then starts hidden in hybrid mode
+$ok = $false
+for ($i = 0; $i -lt 60; $i++) {
+  try { Invoke-WebRequest 'http://localhost:1420' -UseBasicParsing -TimeoutSec 1 | Out-Null; $ok = $true; break }
+  catch { Start-Sleep -Seconds 1 }
+}
+$ok              # true = Vite is up; the window exists a moment later
+```
+
+The port is the readiness signal; the background shell never exits, so there is no
+completion notice to wait for. Then press `Alt+Shift+N`, or start the debug exe a
+second time to show it. The recipes below find, key, screenshot and measure that
+window.
+
+Stop it with `dot.exe --quit`, or close the dev shell. If port 1420 stays held, find
+the owner with `Get-NetTCPConnection -LocalPort 1420 -State Listen`. Before quitting
+or killing a `dot`, check `Get-Process dot` and the log: it may be the owner's own
+release build.
+
+Opening `localhost:1420` in a plain browser is not a preview. `listen()` throws
+`transformCallback` because the Tauri runtime is absent; the error is expected.
+
 ## Show, hide, quit
 
 ```powershell

@@ -6,6 +6,12 @@ A keyboard-first to-do window: a global hotkey opens a small dark list, `Esc` hi
 
 `docs/PROGRESS.md` holds the phase table and the open `[Confirm]` questions. Read it first, and update it in the same commit as the phase.
 
+## Running the app
+
+`pnpm tauri dev`, then the global hotkey. A standalone `pnpm dev` is not a preview:
+it has no window and leaves an orphaned Vite on port 1420. To drive, screenshot or
+stop the real window, see `docs/reference/driving-dot-on-windows.md`.
+
 ## Read before touching code
 
 1. `docs/PRD.md` — the spec. §9 defines the phases.
@@ -13,10 +19,11 @@ A keyboard-first to-do window: a global hotkey opens a small dark list, `Esc` hi
 3. `docs/adr/` — decisions already made. Contradicting one is allowed, but say so out loud.
 4. `DESIGN.md` — from Phase 3 on, the only source of colour, spacing, radius, type and motion values.
 5. `SPIKE-REPORT.md` — from Phase 0 on, the numbers the defaults came from.
+6. `docs/future/` — options already decided, deliberately not built yet.
 
 ## Docs stay true
 
-A phase is not done while a doc it touched still contradicts it. The spec-like docs — this file, `docs/PRD.md`, `GLOSSARY.md`, `docs/adr/`, `DESIGN.md`, `SPIKE-REPORT.md` — change only with the owner's yes, asked once in the phase report; a typo fix is still an edit. `PROGRESS.md` and `docs/reference/` stay agent-written; only a doc that blocks the code interrupts a phase early.
+A phase is not done while a doc it touched still contradicts it. The spec-like docs — this file, `docs/PRD.md`, `GLOSSARY.md`, `docs/adr/`, `DESIGN.md`, `SPIKE-REPORT.md` — change only with the owner's yes, asked once in the phase report; a typo fix is still an edit. `PROGRESS.md`, `docs/reference/` and `docs/future/` stay agent-written; only a doc that blocks the code interrupts a phase early.
 
 Check at every phase report: a `[Confirm]` answered, an ADR contradicted, a `DESIGN.md` value changed, a path or command renamed.
 
