@@ -42,6 +42,12 @@ How: Zustand list state, one auto-growing textarea per item, custom caret and ke
 
 `Why:` and `How:` are required. Between checkpoints, `fix`, `docs`, `refactor` and `chore` commits are allowed; they do not replace the phase commit.
 
+## Editing
+
+- Change the lines that change. A full rewrite costs tokens and hides the diff; rewrite only when the file's shape changes.
+- Read the exact lines first, then anchor on one short unique line — never an `oldString` written from memory.
+- Commit a preview before the owner looks, so their direct edits arrive as `git diff`, not a guess.
+
 ## Non-negotiables
 
 - Never lose an item. Atomic writes, flush on hide and exit, corrupt files renamed and survived.
@@ -60,7 +66,7 @@ Every animation uses Motion. Values come from `DESIGN.md`, never from a componen
 
 Test what would silently lose an item or mis-date a day: day arithmetic, storage, undo, ordering. Nothing else.
 
-A pre-commit hook runs `pnpm lint` and `cargo fmt --check`. Enable it once per clone: `git config core.hooksPath .githooks`.
+A pre-commit hook runs `pnpm lint`, `pnpm exec tsc --noEmit` and `cargo fmt --check`. Enable it once per clone: `git config core.hooksPath .githooks`.
 
 ## Subagents
 
