@@ -1,8 +1,193 @@
 @import "tailwindcss";
 
-/* Placeholder values. From Phase 3 on, DESIGN.md is the only source of colour and type. */
-@theme {
-  --color-dot-bg: #111113;
-  --color-dot-text: #e6e6e4;
-  --color-dot-muted: #8a8a90;
+/*
+ * Tokens from DESIGN.md. Change the value there first, then here.
+ * Instrument Sans for items, Instrument Serif for the heading. Both OFL-1.1.
+ */
+
+@font-face {
+  font-family: "Instrument Sans";
+  src: url("./assets/fonts/instrument-sans.woff2") format("woff2");
+  font-weight: 400 700;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "Instrument Serif";
+  src: url("./assets/fonts/instrument-serif.woff2") format("woff2");
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+
+:root {
+  color-scheme: dark;
+  --font-ui: "Instrument Sans", ui-sans-serif, system-ui, sans-serif;
+  --font-heading: "Instrument Serif", Georgia, serif;
+
+  --bg: #0e0e0f;
+  --text: #d4d4d6;
+  --text-hover: #f2f2f3;
+  --done-text: #7e7e82;
+  --row-hover: rgba(100, 100, 100, 0.05);
+  --check-stroke: rgba(255, 255, 255, 0.3);
+  --check-stroke-hover: rgba(255, 255, 255, 0.5);
+  --check-fill: rgba(255, 255, 255, 0.18);
+  --check-mark: #ffffff;
+  --caret: rgba(255, 255, 255, 0.78);
+  --pad-x: 24px;
+  --pad-top: 26px;
+  --pad-bottom: 24px;
+  --item-size: 16px;
+  --item-leading: 1.5;
+  --row-height: 38px;
+  --row-pad-y: 7px;
+  --row-gap: 12px;
+  --row-radius: 8px;
+  --check-top: 4px;
+
+  --heading-size: 20px;
+  --heading-weight: 400;
+  --heading-color: #c2c2c6;
+  --heading-tracking: 0.005em;
+  --heading-gap: 8px;
+}
+
+body {
+  margin: 0;
+  overflow: hidden;
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--font-ui);
+  -webkit-font-smoothing: antialiased;
+}
+
+.dot-scroll {
+  height: 100%;
+  overflow-y: auto;
+  padding: var(--pad-top) var(--pad-x) var(--pad-bottom);
+  scrollbar-width: none;
+}
+
+.dot-scroll::-webkit-scrollbar {
+  display: none;
+}
+
+.dot-heading {
+  margin: 0 0 var(--heading-gap);
+  color: var(--heading-color);
+  font-family: var(--font-heading, var(--font-ui));
+  font-size: var(--heading-size);
+  font-weight: var(--heading-weight);
+  line-height: 1.2;
+  letter-spacing: var(--heading-tracking);
+}
+
+.dot-list {
+  display: flex;
+  flex-direction: column;
+}
+
+.dot-item {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--row-gap);
+  min-height: var(--row-height);
+  margin: 0 -8px;
+  padding: var(--row-pad-y) 8px;
+  border-radius: var(--row-radius);
+  cursor: default;
+  user-select: none;
+}
+
+.dot-item:hover {
+  background: var(--row-hover);
+}
+
+.dot-check {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 16px;
+  height: 16px;
+  margin-top: var(--check-top);
+  border: 1.5px solid var(--check-stroke);
+  border-radius: 4px;
+  color: var(--check-mark);
+  transition:
+    border-color 120ms ease,
+    background-color 120ms ease;
+}
+
+.dot-item:hover .dot-check {
+  border-color: var(--check-stroke-hover);
+}
+
+.dot-item[data-checked="true"] .dot-check {
+  border-color: var(--check-fill);
+  background: var(--check-fill);
+}
+
+.dot-check svg {
+  display: block;
+  opacity: 0;
+}
+
+.dot-item[data-checked="true"] .dot-check svg {
+  opacity: 1;
+}
+
+.dot-text {
+  color: var(--text);
+  font-size: var(--item-size);
+  line-height: var(--item-leading);
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+
+.dot-item:hover .dot-text {
+  color: var(--text-hover);
+}
+
+.dot-item[data-checked="true"] .dot-text {
+  color: var(--done-text);
+}
+
+.dot-caret {
+  width: 1.5px;
+  height: calc(var(--item-size) * 1.15);
+  margin-top: calc((var(--item-size) * var(--item-leading) - var(--item-size) * 1.15) / 2);
+  background: var(--caret);
+  animation: dot-blink 1.06s steps(1, end) infinite;
+}
+
+@keyframes dot-blink {
+  0%,
+  49% {
+    opacity: 1;
+  }
+  50%,
+  100% {
+    opacity: 0;
+  }
+}
+
+/* Shown only while scrolling, then fades. The native bar is hidden. */
+.dot-scrollbar {
+  position: fixed;
+  top: 4px;
+  right: 2px;
+  width: 5px;
+  border-radius: 999px;
+  background: rgba(100, 100, 100, 0.15);
+  opacity: 0;
+  pointer-events: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dot-caret {
+    animation: none;
+    opacity: 1;
+  }
 }

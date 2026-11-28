@@ -9,7 +9,7 @@ The current phase and the questions still waiting on the owner. Update both in t
 | 0 — Feasibility spike | done, signed off 2026-11-21 | `phase(0): feasibility spike` | throwaway code in `spike/`, report in `SPIKE-REPORT.md` |
 | 1 — Foundation and shortcut window | done, signed off 2026-11-21 | `phase(1): foundation and the shortcut window` | app at the repo root, `spike/` deleted; opaque window, so the corners are square until Phase 7; config carries window, shortcut and logging only |
 | 2 — Run modes and system integration | done, signed off 2026-11-22 | `phase(2): run modes and system integration` | `warm`, `cold`, `hybrid`; single instance; `--quit`; tray; autostart; shortcut-failure surface; show/hide/paint timings |
-| 3 — Design direction and visual shell | not started | — | creates `DESIGN.md` |
+| 3 — Design direction and visual shell | done, signed off 2026-11-29 | `phase(3): design direction and the visual shell` | `DESIGN.md` created; Quiet direction, Instrument Sans items, Instrument Serif heading; static shell only |
 | 4 — Editing engine | not started | — | |
 | 5 — Persistence and logical days | not started | — | |
 | 6 — Undo, redo and move | not started | — | v0.1 milestone |
@@ -29,6 +29,12 @@ Verified on this machine, release build via `pnpm tauri build`, hidden and measu
 
 Not verified here: clicking the tray menu (the icon is created and the handlers are wired), a real shortcut-registration failure (this machine did not own the test key at the time), and the feel of each mode by eye — all owner checks. The Run entry was removed again after testing; `startup.launch_at_login = true` is the default, so the next launch registers `src-tauri\target\release\dot.exe`. Add `launch_at_login = false` under `[startup]` to keep it off.
 
+## Phase 3 outcome
+
+Built: `DESIGN.md`, the static shell in `src/App.tsx` and `src/styles.css` — Quiet direction, Instrument Sans Items, Instrument Serif heading, the 560×420 window, hardcoded sample Items, the empty state, the quiet scrollbar, a 160 ms open and an instant hide. Instrument Sans and Instrument Serif are bundled as woff2 with their OFL licences; `motion` added. No editing and no persistence. Deferred options are in `docs/future/customization.md`.
+
+Verified: `pnpm lint`, `pnpm build`, and the owner's look-and-feel checks across the refinement rounds (direction, both faces, checkbox, heading, scrollbar, hover, open motion). The empty state cannot be reached until Phase 4 supplies data.
+
 ## Open questions
 
 | Phase | Question | Status |
@@ -37,10 +43,10 @@ Not verified here: clicking the tray menu (the icon is created and the handlers 
 | 0 | Check-done binding | answered: `Ctrl+.`; `Alt+Space` is owned by another app on this machine |
 | 0 | Window size and vertical anchor | answered: 560×420, centre at 42% of the work area; signed off |
 | 2 | Default run mode | answered: `hybrid` (owner accepts hybrid and cold; hybrid paints like warm) |
-| 3 | Visual direction: agent proposes 2–3, owner picks | open |
+| 3 | Visual direction: agent proposes 2–3, owner picks | answered: Quiet; Instrument Sans for Items, Instrument Serif for the heading; square checkbox; no strikethrough |
 | 4 | `Backspace` at the start of a non-empty item merges it into the previous | open |
 | 4 | Multi-line paste becomes multiple items | open |
-| 4 | Caret on open goes to the end of the last item | open |
+| 4 | Caret on open goes to the end of the last item | answered: no caret on open; `Enter` puts the caret at the end of the last item |
 | 8 | Where an unchecked item returns to | open |
 | 8 | Priority cycle order | open |
 | 9 | Copy-to-today: checked state, and whether empty days appear | open |

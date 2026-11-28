@@ -107,9 +107,9 @@ Cloud sync, accounts, mobile, sub-tasks or nesting, due dates, reminders, notifi
 **5.2 List rules**
 
 - Items wrap onto multiple lines; no length limit enforced.
-- On open, the caret goes to the end of the last item (or the lone empty item) **\[Confirm\]**.
+- On open with items, no item has the caret. `Enter` puts the caret at the end of the last item.
 - Empty state: a single unchecked box with the caret beside it. No "add" button, no placeholder illustration.
-- Checked items show as checked and dimmed with a strikethrough, as in the mockup.
+- Checked items show as checked and dimmed. Strikethrough is off by default and is a customization option (`docs/future/customization.md`).
 
 **5.3 Window rules**
 
@@ -144,7 +144,7 @@ Cloud sync, accounts, mobile, sub-tasks or nesting, due dates, reminders, notifi
 | Styling / primitives | Tailwind CSS v4, shadcn/ui on its Base UI flavor. Only for pieces we need (checkbox, tooltip, scroll area; later switch, select, tabs, kbd). Heavily restyled to the agreed design |
 | Animation | Motion (formerly Framer Motion) |
 | Icons | `@phosphor-icons/react`. Import each icon individually; in dev import from per-icon file paths to avoid transpiling thousands of icons |
-| Font | Inter, bundled locally (no network requests), final choice agreed in Phase 3 |
+| Font | Instrument Sans for items and Instrument Serif for the heading, bundled locally (no network requests) |
 | Editor | No editor framework (no Tiptap, Lexical, ProseMirror, BlockNote). One auto-growing `<textarea>` per item with custom focus management. Use CSS `field-sizing: content` where supported, with a small fallback for other webviews later |
 | State | Zustand. App-level undo stack (own implementation, small) |
 | Validation | Zod for file schemas |
@@ -222,7 +222,7 @@ Array order is the manual order. `priority` is 0 (none) to 3 and exists from v1 
 These are intent, not a spec. Concrete values are decided with the owner in Phase 3 and recorded in a living `DESIGN.md`.
 
 - **Feel:** clean, dark, quiet and sleek, in the family of Notion, Linear, Raycast and well-made macOS apps. Premium comes from restraint and consistency, not decoration.
-- **Reference:** the attached mockup (dark rounded card, thin-outline checkboxes, generous row spacing, dimmed strikethrough for done items). It is a starting point; the "Today" heading is new.
+- **Reference:** the attached mockup (dark rounded card, thin-outline checkboxes, generous row spacing, dimmed done items). It is a starting point; the "Today" heading is new.
 - **No chrome:** nothing exists on screen that isn't the list. Actions appear through context (hover, caret) and keyboard. Hidden affordances are dim until hovered, then reach full contrast.
 - **Motion:** purposeful, quick, and natural (spring-like where it fits). Covers show/hide, item add/remove, check, move, priority tint. Never blocks typing, never feels slow, and respects reduced-motion settings.
 - **Consistency:** one source of truth for colors, spacing, radius, type and motion. No one-off values scattered in components.
