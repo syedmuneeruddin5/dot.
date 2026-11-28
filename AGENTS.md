@@ -44,9 +44,9 @@ How: Zustand list state, one auto-growing textarea per item, custom caret and ke
 
 ## Editing
 
-- Change the lines that change. A full rewrite costs tokens and hides the diff; rewrite only when the file's shape changes.
-- Read the exact lines first, then anchor on one short unique line — never an `oldString` written from memory.
-- Commit a preview before the owner looks, so their direct edits arrive as `git diff`, not a guess.
+- Edit the lines that change; rewrite only when most of the file changes. Change a construct in one edit, so the file never sits broken between calls.
+- Read the file once, then anchor on the smallest text that is unique. A block you just wrote counts as read.
+- Commit the preview before the owner edits it, adding only the preview files. Their changes then show as `git diff`.
 
 ## Non-negotiables
 
