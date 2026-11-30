@@ -12,6 +12,10 @@ vertical_anchor = 0.42
 # Global shortcut that shows and hides the window.
 toggle = "Alt+Shift+N"
 
+[keybindings]
+# Check or uncheck the Item with the caret. See docs/reference/keybindings.md.
+toggle_done = "Ctrl+."
+
 [behavior]
 # warm | cold | hybrid.
 # warm keeps the webview ready in memory; cold builds it on every press; hybrid keeps it

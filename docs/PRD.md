@@ -95,19 +95,21 @@ Cloud sync, accounts, mobile, sub-tasks or nesting, due dates, reminders, notifi
 | --- | --- |
 | `Alt+Shift+N` (global, configurable) | Toggle the window |
 | `Esc` or focus lost (click outside) | Hide the window |
-| `Enter` | Split the item at the caret. Text after the caret moves into a new item below, caret at its start. At the end of an item, creates an empty item. New item inherits the priority of the item above (once priority exists) |
+| `Enter` | Split the item at the caret. Text after the caret moves into a new item below, caret at its start. At the end of an item, creates an empty item. The new item starts unchecked and inherits the priority of the item above (once priority exists) |
+| `Shift+Enter` | Insert a soft break (a newline) at the caret, inside the same item. Never creates a new item |
 | `Backspace` on an empty item | Delete it, caret to the end of the previous item. If it is the first item, caret goes to the start of the next. The last remaining item is never deleted |
-| `Backspace` at the start of a non-empty item | Merge into the previous item (Notion behavior) **\[Confirm\]** |
+| `Backspace` at the start of a non-empty item | Merge into the previous item (Notion behavior) |
 | `Up` / `Down` | Move the caret within wrapped lines first, then to the previous or next item |
 | `Ctrl+.` (configurable) | Check/uncheck the focused item. Owner-chosen after `Alt+Space` turned out to be taken. See risk R4 |
 | `Alt+Up` / `Alt+Down` | Move the focused item up or down |
 | `Ctrl+Z` / `Ctrl+Shift+Z` or `Ctrl+Y` | Undo / redo |
-| Paste | Plain text only. Multi-line paste becomes multiple items **\[Confirm\]** |
+| Paste | Plain text only. Multi-line paste becomes multiple items: the first line joins the text before the caret, the last joins the text after it, interior blank lines become empty items, and one trailing newline is dropped |
 
 **5.2 List rules**
 
 - Items wrap onto multiple lines; no length limit enforced.
-- On open with items, no item has the caret. `Enter` puts the caret at the end of the last item.
+- On open with items, no item has the caret; an empty list opens with the caret in its only item. `Enter` puts the caret at the end of the last item.
+- Clicking the empty space below the list does nothing: no new item and no caret.
 - Empty state: a single unchecked box with the caret beside it. No "add" button, no placeholder illustration.
 - Checked items show as checked and dimmed. Strikethrough is off by default and is a customization option (`docs/future/customization.md`).
 

@@ -5,8 +5,28 @@ A keyboard-first to-do window that shows one list per day and disappears when yo
 ## Language
 
 **Item**:
-One line of the list, checked or not; the only unit of work the app has.
+One unit of work in the list, checked or not; it may wrap or contain soft breaks, and it is the only unit of work the app has.
 _Avoid_: Task, todo, entry, row
+
+**Caret**:
+The text insertion point inside an Item.
+_Avoid_: Cursor, focus (when meaning the insertion point)
+
+**Split**:
+One Item becoming two at the caret, with the text after the caret moving to a new Item below.
+_Avoid_: Break, newline (when meaning a new Item)
+
+**Merge**:
+An Item's text joining the Item above it, removing the lower Item.
+_Avoid_: Join, combine
+
+**Soft break**:
+A newline inside an Item, made with `Shift+Enter`; it never creates a new Item.
+_Avoid_: Line break, newline
+
+**Empty state**:
+The list's state when it has one empty Item, with the caret in it.
+_Avoid_: Blank state, zero state
 
 **Logical day**:
 The calendar date of (local now − the day start hour), so work after midnight counts toward the previous day. It is the unit of storage, rollover and history.

@@ -2,32 +2,21 @@ import { invoke } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
 import { motion, useReducedMotion } from "motion/react";
 import { useEffect, useRef, useState } from "react";
+import { caretLine } from "./caret";
+import { matchesBinding } from "./keybindings";
+import { type Item, useList } from "./store";
 
 const EASE: [number, number, number, number] = [0.22, 1, 0.36, 1];
+const DEFAULT_CHECK_BINDING = "Ctrl+.";
 
-const SAMPLE = [
-  { id: 1, text: "Reply to Sarah about the invoice", checked: false },
-  { id: 2, text: "Book the dentist for next week", checked: false },
-  {
-    id: 4,
-    text: "Review the pull request for the persistence layer before the standup tomorrow",
-    checked: false,
-  },
-  { id: 3, text: "Ship the settings page", checked: true },
-  // { id: 5, text: "Buy coffee beans", checked: false },
-  // { id: 6, text: "Cancel the unused Notion subscription", checked: false },
-  // { id: 7, text: "Send the Q4 numbers to finance", checked: true },
-  // { id: 8, text: "Read the Tauri window docs", checked: false },
-  // { id: 9, text: "Fix the broken link on the pricing page", checked: false },
-  // { id: 10, text: "Call the landlord about the heating", checked: false },
-  // { id: 11, text: "Plan next week on Sunday evening", checked: false },
-  // { id: 12, text: "Water the plants", checked: false },
-];
+type Keybindings = { toggle_done: string };
 
 export default function App() {
   const reduce = useReducedMotion();
+  const items = useList((state) => state.items);
   const [showId, setShowId] = useState(0);
   const [scrolling, setScrolling] = useState(false);
+  const [checkBinding, setCheckBinding] = useState(DEFAULT_CHECK_BINDING);
   const scrollRef = useRef<HTMLElement>(null);
   const thumbRef = useRef<HTMLDivElement>(null);
   const hideTimer = useRef<number | undefined>(undefined);
@@ -50,6 +39,13 @@ export default function App() {
 
   useEffect(() => () => window.clearTimeout(hideTimer.current), []);
 
+  // Rust owns the config; this reads the window-local keys once, like the rest of it.
+  useEffect(() => {
+    invoke<Keybindings>("get_keybindings")
+      .then((keys) => setCheckBinding(keys.toggle_done))
+      .catch(() => {});
+  }, []);
+
   useEffect(() => {
     let alive = true;
 
@@ -65,6 +61,7 @@ export default function App() {
     report();
     const unlisten = listen("window-shown", () => {
       setShowId((n) => n + 1);
+      useList.getState().resetOnShow();
       report();
     });
 
@@ -74,9 +71,15 @@ export default function App() {
     };
   }, []);
 
-  // Escape hides, Ctrl+Q quits.
+  // An empty list opens with the caret in its only Item, before the first show too.
+  useEffect(() => {
+    useList.getState().resetOnShow();
+  }, []);
+
+  // Escape hides, Ctrl+Q quits, and a keystroke with no caret starts editing the last Item.
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
+      if (event.isComposing) return;
       if (event.ctrlKey && event.key.toLowerCase() === "q") {
         event.preventDefault();
         invoke("quit");
@@ -85,11 +88,42 @@ export default function App() {
       if (event.key === "Escape") {
         event.preventDefault();
         invoke("hide_window");
+        return;
+      }
+      if (document.activeElement instanceof HTMLTextAreaElement) return;
+
+      const list = useList.getState();
+      const last = list.items[list.items.length - 1];
+
+      if (event.key === "Enter") {
+        event.preventDefault();
+        list.focusItem(last.id, last.text.length);
+        return;
+      }
+      if (event.key.length === 1 && !event.ctrlKey && !event.altKey && !event.metaKey) {
+        event.preventDefault();
+        list.insertText(last.id, event.key, last.text.length, last.text.length);
       }
     };
 
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
+  }, []);
+
+  // With no caret, a paste appends to the last Item, the same rule as typing (PRD §5.1).
+  useEffect(() => {
+    const onPaste = (event: ClipboardEvent) => {
+      if (document.activeElement instanceof HTMLTextAreaElement) return;
+      const pasted = event.clipboardData?.getData("text/plain");
+      if (!pasted) return;
+      event.preventDefault();
+      const list = useList.getState();
+      const last = list.items[list.items.length - 1];
+      list.paste(last.id, pasted, last.text.length, last.text.length);
+    };
+
+    window.addEventListener("paste", onPaste);
+    return () => window.removeEventListener("paste", onPaste);
   }, []);
 
   // Load both faces up front so the first paint never shows a fallback.
@@ -111,22 +145,9 @@ export default function App() {
       >
         <h1 className="dot-heading">Today</h1>
         <div className="dot-list">
-          {/* Hardcoded until Phase 4; the empty branch is the real empty state. */}
-          {SAMPLE.length === 0 ? (
-            <div className="dot-item">
-              <span className="dot-check" />
-              <span className="dot-caret" />
-            </div>
-          ) : (
-            SAMPLE.map((item) => (
-              <div key={item.id} className="dot-item" data-checked={item.checked}>
-                <span className="dot-check">
-                  <CheckMark />
-                </span>
-                <span className="dot-text">{item.text}</span>
-              </div>
-            ))
-          )}
+          {items.map((item) => (
+            <Row key={item.id} item={item} checkBinding={checkBinding} />
+          ))}
         </div>
       </motion.main>
       <motion.div
@@ -136,6 +157,110 @@ export default function App() {
         transition={{ duration: 0.2, ease: "easeOut" }}
       />
     </>
+  );
+}
+
+function Row({ item, checkBinding }: { item: Item; checkBinding: string }) {
+  const ref = useRef<HTMLTextAreaElement>(null);
+  const focus = useList((state) => state.focus);
+
+  // The store asks for a caret; this puts it there, scrolls it into view and clears the ask.
+  useEffect(() => {
+    if (focus?.id !== item.id) return;
+    const el = ref.current;
+    if (!el) return;
+    el.focus();
+    el.setSelectionRange(focus.offset, focus.offset);
+    el.scrollIntoView({ block: "nearest" });
+    useList.getState().clearFocus();
+  }, [focus, item.id]);
+
+  const onKeyDown = (event: React.KeyboardEvent<HTMLTextAreaElement>) => {
+    if (event.nativeEvent.isComposing) return;
+    const el = event.currentTarget;
+    const list = useList.getState();
+
+    if (event.key === "Enter") {
+      event.preventDefault();
+      if (event.shiftKey) list.insertText(item.id, "\n", el.selectionStart, el.selectionEnd);
+      else list.split(item.id, el.selectionStart);
+      return;
+    }
+
+    if (
+      event.key === "Backspace" &&
+      el.selectionStart === el.selectionEnd &&
+      el.selectionStart === 0
+    ) {
+      event.preventDefault();
+      if (item.text === "") list.remove(item.id);
+      else list.mergeIntoPrevious(item.id);
+      return;
+    }
+
+    if (
+      (event.key === "ArrowUp" || event.key === "ArrowDown") &&
+      !event.shiftKey &&
+      !event.altKey &&
+      !event.ctrlKey &&
+      !event.metaKey
+    ) {
+      const direction = event.key === "ArrowUp" ? -1 : 1;
+      const line = caretLine(el, el.selectionStart);
+      if (direction === -1 ? !line.first : !line.last) return;
+
+      event.preventDefault();
+      const state = useList.getState();
+      const at = state.items.findIndex((entry) => entry.id === item.id);
+      const target = state.items[at + direction];
+      if (target) state.focusItem(target.id, direction === -1 ? target.text.length : 0);
+      return;
+    }
+
+    if (matchesBinding(event.nativeEvent, checkBinding)) {
+      event.preventDefault();
+      list.toggle(item.id);
+      return;
+    }
+
+    // Undo arrives in Phase 6; native textarea undo would fight the store (ADR 0002).
+    if ((event.ctrlKey || event.metaKey) && ["z", "y"].includes(event.key.toLowerCase())) {
+      event.preventDefault();
+    }
+  };
+
+  const onPaste = (event: React.ClipboardEvent<HTMLTextAreaElement>) => {
+    const pasted = event.clipboardData.getData("text/plain");
+    if (!pasted) return;
+    event.preventDefault();
+    const el = event.currentTarget;
+    useList.getState().paste(item.id, pasted, el.selectionStart, el.selectionEnd);
+  };
+
+  return (
+    <div className="dot-item" data-checked={item.done}>
+      {/* biome-ignore lint/a11y/useSemanticElements: the box holds the design's SVG check mark; role + aria-checked keep it a checkbox */}
+      <button
+        type="button"
+        role="checkbox"
+        aria-checked={item.done}
+        aria-label={item.done ? "Uncheck item" : "Check item"}
+        tabIndex={-1}
+        className="dot-check"
+        onClick={() => useList.getState().toggle(item.id)}
+      >
+        <CheckMark />
+      </button>
+      <textarea
+        ref={ref}
+        className="dot-text"
+        rows={1}
+        value={item.text}
+        onChange={(event) => useList.getState().setText(item.id, event.target.value)}
+        onKeyDown={onKeyDown}
+        onPaste={onPaste}
+      />
+    </div>
   );
 }
 

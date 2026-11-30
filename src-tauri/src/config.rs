@@ -1,4 +1,4 @@
-use serde::Deserialize;
+use serde::{Deserialize, Serialize};
 
 const DEFAULT_CONFIG: &str = include_str!("../config.default.toml");
 
@@ -7,6 +7,7 @@ const DEFAULT_CONFIG: &str = include_str!("../config.default.toml");
 pub struct Config {
     pub window: Window,
     pub shortcut: Shortcut,
+    pub keybindings: Keybindings,
     pub behavior: Behavior,
     pub ui: Ui,
     pub startup: Startup,
@@ -76,6 +77,21 @@ impl Default for Shortcut {
     fn default() -> Self {
         Self {
             toggle: "Alt+Shift+N".into(),
+        }
+    }
+}
+
+/// Window-local keys, in the config spelling. The frontend matches them against the DOM.
+#[derive(Clone, Debug, Deserialize, Serialize, PartialEq)]
+#[serde(default)]
+pub struct Keybindings {
+    pub toggle_done: String,
+}
+
+impl Default for Keybindings {
+    fn default() -> Self {
+        Self {
+            toggle_done: "Ctrl+.".into(),
         }
     }
 }
@@ -221,6 +237,14 @@ fn validate(config: &mut Config, notes: &mut Vec<String>) {
         }
     }
 
+    if config.keybindings.toggle_done.trim().is_empty() {
+        notes.push(format!(
+            "keybindings.toggle_done is empty; using {}",
+            Keybindings::default().toggle_done
+        ));
+        config.keybindings.toggle_done = Keybindings::default().toggle_done;
+    }
+
     if Mode::parse(&config.behavior.run_mode).is_none() {
         notes.push(format!(
             "behavior.run_mode {:?} is not warm, cold or hybrid; using {}",
@@ -278,6 +302,18 @@ mod tests {
         assert_eq!(config.window.width, Window::default().width);
         assert_eq!(config.window.vertical_anchor, 1.0);
         assert_eq!(notes.len(), 2);
+    }
+
+    #[test]
+    fn an_empty_keybinding_falls_back() {
+        let mut config = Config::default();
+        config.keybindings.toggle_done = "  ".into();
+        let mut notes = Vec::new();
+
+        validate(&mut config, &mut notes);
+
+        assert_eq!(config.keybindings.toggle_done, "Ctrl+.");
+        assert_eq!(notes.len(), 1);
     }
 
     #[test]

@@ -112,9 +112,12 @@ body {
   width: 16px;
   height: 16px;
   margin-top: var(--check-top);
+  padding: 0;
   border: 1.5px solid var(--check-stroke);
   border-radius: 4px;
+  background: none;
   color: var(--check-mark);
+  cursor: pointer;
   transition:
     border-color 120ms ease,
     background-color 120ms ease;
@@ -138,12 +141,27 @@ body {
   opacity: 1;
 }
 
+/* The Item's textarea looks exactly like the static shell did: no box, no scrollbar. */
 .dot-text {
+  flex: 1;
+  min-width: 0;
+  width: 100%;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: none;
   color: var(--text);
+  font-family: var(--font-ui);
   font-size: var(--item-size);
   line-height: var(--item-leading);
   overflow-wrap: anywhere;
   white-space: pre-wrap;
+  caret-color: var(--caret);
+  field-sizing: content;
+  resize: none;
+  overflow: hidden;
+  outline: none;
+  user-select: text;
 }
 
 .dot-item:hover .dot-text {
@@ -152,25 +170,6 @@ body {
 
 .dot-item[data-checked="true"] .dot-text {
   color: var(--done-text);
-}
-
-.dot-caret {
-  width: 1.5px;
-  height: calc(var(--item-size) * 1.15);
-  margin-top: calc((var(--item-size) * var(--item-leading) - var(--item-size) * 1.15) / 2);
-  background: var(--caret);
-  animation: dot-blink 1.06s steps(1, end) infinite;
-}
-
-@keyframes dot-blink {
-  0%,
-  49% {
-    opacity: 1;
-  }
-  50%,
-  100% {
-    opacity: 0;
-  }
 }
 
 /* Shown only while scrolling, then fades. The native bar is hidden. */
@@ -183,11 +182,4 @@ body {
   background: rgba(100, 100, 100, 0.15);
   opacity: 0;
   pointer-events: none;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .dot-caret {
-    animation: none;
-    opacity: 1;
-  }
 }

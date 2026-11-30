@@ -10,7 +10,7 @@ The current phase and the questions still waiting on the owner. Update both in t
 | 1 — Foundation and shortcut window | done, signed off 2026-11-21 | `phase(1): foundation and the shortcut window` | app at the repo root, `spike/` deleted; opaque window, so the corners are square until Phase 7; config carries window, shortcut and logging only |
 | 2 — Run modes and system integration | done, signed off 2026-11-22 | `phase(2): run modes and system integration` | `warm`, `cold`, `hybrid`; single instance; `--quit`; tray; autostart; shortcut-failure surface; show/hide/paint timings |
 | 3 — Design direction and visual shell | done, signed off 2026-11-29 | `phase(3): design direction and the visual shell` | `DESIGN.md` created; Quiet direction, Instrument Sans items, Instrument Serif heading; static shell only |
-| 4 — Editing engine | not started | — | |
+| 4 — Editing engine | built, awaiting sign-off | `phase(4): editing engine in memory` | in-memory only; no undo until Phase 6; check key from `[keybindings] toggle_done` |
 | 5 — Persistence and logical days | not started | — | |
 | 6 — Undo, redo and move | not started | — | v0.1 milestone |
 | 7 — Acrylic background | not started | — | |
@@ -35,6 +35,14 @@ Built: `DESIGN.md`, the static shell in `src/App.tsx` and `src/styles.css` — Q
 
 Verified: `pnpm lint`, `pnpm build`, and the owner's look-and-feel checks across the refinement rounds (direction, both faces, checkbox, heading, scrollbar, hover, open motion). The empty state cannot be reached until Phase 4 supplies data.
 
+## Phase 4 outcome
+
+Built: Zustand list state in `src/store.ts` (the §6.6 Item shape, one Item minimum); pure split, merge and paste math in `src/editing.ts` with Vitest tests; the generic binding matcher in `src/keybindings.ts`; caret-line measurement in `src/caret.ts`; `[keybindings] toggle_done` in Rust config with a `get_keybindings` command; one auto-growing textarea per Item (`field-sizing: content`); `Enter` split, `Shift+Enter` soft break, `Backspace` merge and delete, `Up`/`Down` across wrapped lines then Items, `Ctrl+.` from config, plain-text paste, the empty state. No persistence; the list dies with the process. Native textarea undo is suppressed (ADR 0002) until Phase 6, and the empty space below the list does nothing.
+
+Verified by hand in `pnpm tauri dev`: typing into the empty state, `Enter` split, `Shift+Enter` growing one Item, `Up`/`Down` moving within a wrapped Item and then to the neighbouring Item at the right end, `Backspace` merge and empty-Item delete with the caret where the PRD says, and `Ctrl+.` checking and dimming the row. Also `pnpm test` (9 tests), `pnpm lint`, `pnpm exec tsc --noEmit`, `pnpm build`, `cargo fmt --check`, `cargo test` (8 tests). Still owner checks: paste by hand, `Ctrl+Z` doing nothing, and the feel of the wrap and the check motion.
+
+`DESIGN.md` still lists the 1.06 s caret blink from the static shell. The native textarea caret replaces the fake one, so that row is proposed for removal at this checkpoint. The shadow of the old caret (`--caret`) stays as the textarea's `caret-color`.
+
 ## Open questions
 
 | Phase | Question | Status |
@@ -44,8 +52,12 @@ Verified: `pnpm lint`, `pnpm build`, and the owner's look-and-feel checks across
 | 0 | Window size and vertical anchor | answered: 560×420, centre at 42% of the work area; signed off |
 | 2 | Default run mode | answered: `hybrid` (owner accepts hybrid and cold; hybrid paints like warm) |
 | 3 | Visual direction: agent proposes 2–3, owner picks | answered: Quiet; Instrument Sans for Items, Instrument Serif for the heading; square checkbox; no strikethrough |
-| 4 | `Backspace` at the start of a non-empty item merges it into the previous | open |
-| 4 | Multi-line paste becomes multiple items | open |
+| 4 | `Backspace` at the start of a non-empty item merges it into the previous | answered: merge, caret at the join |
+| 4 | Multi-line paste becomes multiple items | answered: one Item per line, split at the caret, plain text, one trailing newline dropped, interior blank lines kept |
+| 4 | `Shift+Enter` | answered: a soft break inside the Item; `Enter` alone splits |
+| 4 | Clicking the empty space below the list | answered: nothing — no new Item, no caret |
+| 4 | `Enter` inside a checked Item | answered: the new Item starts unchecked |
+| 4 | Undo in Phase 4 | answered: native textarea undo suppressed; app-level undo arrives in Phase 6 |
 | 4 | Caret on open goes to the end of the last item | answered: no caret on open; `Enter` puts the caret at the end of the last item |
 | 8 | Where an unchecked item returns to | open |
 | 8 | Priority cycle order | open |

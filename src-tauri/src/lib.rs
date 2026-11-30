@@ -78,7 +78,12 @@ pub fn run() {
         ))
         .manage(config)
         .manage(Runtime::default())
-        .invoke_handler(tauri::generate_handler![hide_window, quit, painted])
+        .invoke_handler(tauri::generate_handler![
+            hide_window,
+            quit,
+            painted,
+            get_keybindings
+        ])
         .setup(move |app| {
             // The single-instance plugin has already exited a second process, so `--quit` here
             // means "no instance was running": nothing to stop.
@@ -96,12 +101,13 @@ pub fn run() {
             let config = app.state::<Config>();
             let mode = config.mode();
             log::info!(
-                "starting mode={} window={}x{} anchor={} shortcut={:?} tray={} autostart={} level={level} console={console}",
+                "starting mode={} window={}x{} anchor={} shortcut={:?} check={:?} tray={} autostart={} level={level} console={console}",
                 mode.name(),
                 config.window.width,
                 config.window.height,
                 config.window.vertical_anchor,
                 config.shortcut.toggle,
+                config.keybindings.toggle_done,
                 config.ui.show_tray_icon,
                 config.startup.launch_at_login,
             );
@@ -370,6 +376,12 @@ fn hide_window(app: AppHandle) {
 #[tauri::command]
 fn quit(app: AppHandle) {
     quit_app(&app);
+}
+
+/// The window-local keys React matches against, in the config file's spelling.
+#[tauri::command]
+fn get_keybindings(config: tauri::State<Config>) -> config::Keybindings {
+    config.keybindings.clone()
 }
 
 /// The frontend says a frame has been painted; the press timestamp lives in Rust.
