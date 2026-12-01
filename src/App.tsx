@@ -264,7 +264,6 @@ function Row({
         aria-label={item.done ? "Uncheck item" : "Check item"}
         tabIndex={-1}
         className="dot-check"
-        onMouseDown={(event) => event.preventDefault()}
         onClick={() => useList.getState().toggle(item.id)}
       >
         <CheckMark />
