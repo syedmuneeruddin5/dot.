@@ -6,12 +6,13 @@ export type Binding = {
   key: string;
 };
 
-/** The PRD spells arrows `Up`; the DOM calls them `ArrowUp`. */
+/** The PRD spells arrows `Up`; the DOM calls them `ArrowUp`. Space is `" "`, not `"space"`. */
 const KEY_ALIASES: Record<string, string> = {
   up: "arrowup",
   down: "arrowdown",
   left: "arrowleft",
   right: "arrowright",
+  space: " ",
 };
 
 /** Reads the config spelling — `Ctrl+.`, `Alt+Up` — into flags and a DOM key. */

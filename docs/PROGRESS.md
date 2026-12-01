@@ -10,7 +10,7 @@ The current phase and the questions still waiting on the owner. Update both in t
 | 1 — Foundation and shortcut window | done, signed off 2026-11-21 | `phase(1): foundation and the shortcut window` | app at the repo root, `spike/` deleted; opaque window, so the corners are square until Phase 7; config carries window, shortcut and logging only |
 | 2 — Run modes and system integration | done, signed off 2026-11-22 | `phase(2): run modes and system integration` | `warm`, `cold`, `hybrid`; single instance; `--quit`; tray; autostart; shortcut-failure surface; show/hide/paint timings |
 | 3 — Design direction and visual shell | done, signed off 2026-11-29 | `phase(3): design direction and the visual shell` | `DESIGN.md` created; Quiet direction, Instrument Sans items, Instrument Serif heading; static shell only |
-| 4 — Editing engine | built, awaiting sign-off | `phase(4): editing engine in memory` | in-memory only; no undo until Phase 6; check key from `[keybindings] toggle_done` |
+| 4 — Editing engine | done, signed off 2026-12-01 | `phase(4): editing engine in memory` | in-memory only; no undo until Phase 6; check key from `[keybindings] toggle_done`; sign-off review fixes in `fix(4)` |
 | 5 — Persistence and logical days | not started | — | |
 | 6 — Undo, redo and move | not started | — | v0.1 milestone |
 | 7 — Acrylic background | not started | — | |
@@ -44,6 +44,10 @@ Verified by hand in `pnpm tauri dev`: typing into the empty state, `Enter` split
 `DESIGN.md` no longer lists the 1.06 s caret blink: the native textarea caret replaced the fake one. The shadow of the old caret (`--caret`) stays as the textarea's `caret-color`.
 
 Row spacing was reduced to `--row-pad-y: 5px` with `--row-height: 34px` in `DESIGN.md` and `src/styles.css`; those two tokens are the knob for the gap between Items. The spellcheck underline is `ui.spellcheck`, off by default and read through the `get_ui` command. A dev build now reads `config.toml` at the repo root (ignored by git), while a release build still reads `%APPDATA%\dot\config.toml`.
+
+The sign-off review found two Phase 4 defects, both fixed in `fix(4)`. A hidden window kept its DOM focus, so warm and hybrid reopened with the caret still in the last Item, against PRD §5.2; the show handler now blurs first. Clicking a checkbox focused its button, so the next letter appended to the end of the list instead of doing nothing; the button no longer takes focus. Also: `Ctrl+Space` now parses as a binding, `Up`/`Down` with a selection collapse it rather than jumping Items, each textarea has an accessible name, and `src/store.test.ts` pins the split, merge, remove, paste and toggle caret offsets (25 frontend tests).
+
+Deferred from that review, most likely to bite first: hybrid's idle destroy checks the generation and then destroys, so a show in that gap can lose its window (`lib.rs` `schedule_idle_destroy`); warm mode logs and returns when its window is gone, so a lost window is unrecoverable until restart; nothing flushes list state on hide or exit yet, which Phase 5 must add; `tauri.conf.json` has `csp: null` and the capability grants `core:default`, both wider than the two commands the window uses; PRD §6.2 still describes a `request-hide` handshake the code does not implement; `keybindings.move_up`/`move_down` from PRD §6.8 belong to Phase 6. `DESIGN.md` has no row for the scrollbar's 28px minimum thumb or its 8px track inset, which `src/App.tsx` hardcodes.
 
 ## Open questions
 

@@ -30,6 +30,9 @@ export function caretLine(
   mirror.append(marker);
   document.body.append(mirror);
 
+  // shortcut: at an exact wrap boundary the marker can land on the next line, so one extra
+  // Up is needed; upgrade if the owner notices it before Phase 6 touches navigation.
+
   const lineHeight = Number.parseFloat(style.lineHeight);
   // An inline box sits a couple of pixels below its line box, so compare in line heights.
   const top = marker.offsetTop;

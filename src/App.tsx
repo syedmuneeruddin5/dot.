@@ -65,6 +65,8 @@ export default function App() {
 
     report();
     const unlisten = listen("window-shown", () => {
+      // A hidden window keeps its DOM focus; PRD §5.2 says an open list has no caret.
+      if (document.activeElement instanceof HTMLElement) document.activeElement.blur();
       setShowId((n) => n + 1);
       useList.getState().resetOnShow();
       report();
@@ -219,6 +221,8 @@ function Row({
       !event.metaKey
     ) {
       const direction = event.key === "ArrowUp" ? -1 : 1;
+      // With a selection the browser collapses it; jumping Items there would be a surprise.
+      if (el.selectionStart !== el.selectionEnd) return;
       const line = caretLine(el, el.selectionStart);
       if (direction === -1 ? !line.first : !line.last) return;
 
@@ -260,6 +264,7 @@ function Row({
         aria-label={item.done ? "Uncheck item" : "Check item"}
         tabIndex={-1}
         className="dot-check"
+        onMouseDown={(event) => event.preventDefault()}
         onClick={() => useList.getState().toggle(item.id)}
       >
         <CheckMark />
@@ -269,6 +274,7 @@ function Row({
         className="dot-text"
         rows={1}
         spellCheck={spellcheck}
+        aria-label={item.done ? "Completed item text" : "Item text"}
         value={item.text}
         onChange={(event) => useList.getState().setText(item.id, event.target.value)}
         onKeyDown={onKeyDown}

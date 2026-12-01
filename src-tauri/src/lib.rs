@@ -351,7 +351,7 @@ fn schedule_idle_destroy(app: &AppHandle, minutes: i64) {
         + 1;
     let app = app.clone();
     std::thread::spawn(move || {
-        std::thread::sleep(Duration::from_secs(minutes as u64 * 60));
+        std::thread::sleep(Duration::from_secs((minutes as u64).saturating_mul(60)));
         if app.state::<Runtime>().generation.load(Ordering::SeqCst) != generation {
             return;
         }

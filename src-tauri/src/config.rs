@@ -205,6 +205,10 @@ pub fn load() -> (Config, Vec<String>) {
     (config, notes)
 }
 
+/// Beyond this, WebView2 creation fails and the app never starts; a hand-edited file is a
+/// trust boundary, so an absurd size falls back rather than reproducing the failure.
+const MAX_WINDOW: f64 = 10_000.0;
+
 /// A hand-edited file is a trust boundary: out-of-range numbers fall back to defaults.
 fn validate(config: &mut Config, notes: &mut Vec<String>) {
     let fallback = Window::default();
@@ -219,6 +223,20 @@ fn validate(config: &mut Config, notes: &mut Vec<String>) {
     if !(config.window.height.is_finite() && config.window.height > 0.0) {
         notes.push(format!(
             "window.height {} is not a positive number; using {}",
+            config.window.height, fallback.height
+        ));
+        config.window.height = fallback.height;
+    }
+    if config.window.width > MAX_WINDOW {
+        notes.push(format!(
+            "window.width {} is too large; using {}",
+            config.window.width, fallback.width
+        ));
+        config.window.width = fallback.width;
+    }
+    if config.window.height > MAX_WINDOW {
+        notes.push(format!(
+            "window.height {} is too large; using {}",
             config.window.height, fallback.height
         ));
         config.window.height = fallback.height;
@@ -317,6 +335,20 @@ mod tests {
 
         assert_eq!(config.keybindings.toggle_done, "Ctrl+.");
         assert_eq!(notes.len(), 1);
+    }
+
+    #[test]
+    fn an_enormous_window_falls_back() {
+        let mut config = Config::default();
+        config.window.width = 1e300;
+        config.window.height = 1e300;
+        let mut notes = Vec::new();
+
+        validate(&mut config, &mut notes);
+
+        assert_eq!(config.window.width, Window::default().width);
+        assert_eq!(config.window.height, Window::default().height);
+        assert_eq!(notes.len(), 2);
     }
 
     #[test]
