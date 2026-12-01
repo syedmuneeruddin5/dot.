@@ -113,16 +113,19 @@ impl Default for Behavior {
     }
 }
 
-#[derive(Clone, Debug, Deserialize, PartialEq)]
+#[derive(Clone, Debug, Deserialize, Serialize, PartialEq)]
 #[serde(default)]
 pub struct Ui {
     pub show_tray_icon: bool,
+    /// WebView2's red underline; off because it fights the quiet look.
+    pub spellcheck: bool,
 }
 
 impl Default for Ui {
     fn default() -> Self {
         Self {
             show_tray_icon: true,
+            spellcheck: false,
         }
     }
 }

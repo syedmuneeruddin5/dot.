@@ -3,3 +3,5 @@ dist/
 src-tauri/target/
 src-tauri/gen/
 *.log
+# The dev build's config: the owner's, recreated with defaults when missing.
+/config.toml

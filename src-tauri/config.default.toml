@@ -27,6 +27,8 @@ hybrid_idle_destroy_minutes = 10
 [ui]
 # Tray icon with Open and Quit. With it off, `dot.exe --quit` is the way out.
 show_tray_icon = true
+# WebView2's red spellcheck underline. Off for now.
+spellcheck = false
 
 [startup]
 # Start dot with Windows. Dev builds skip this so they never register target/debug.

@@ -41,7 +41,9 @@ Built: Zustand list state in `src/store.ts` (the §6.6 Item shape, one Item mini
 
 Verified by hand in `pnpm tauri dev`: typing into the empty state, `Enter` split, `Shift+Enter` growing one Item, `Up`/`Down` moving within a wrapped Item and then to the neighbouring Item at the right end, `Backspace` merge and empty-Item delete with the caret where the PRD says, and `Ctrl+.` checking and dimming the row. Also `pnpm test` (9 tests), `pnpm lint`, `pnpm exec tsc --noEmit`, `pnpm build`, `cargo fmt --check`, `cargo test` (8 tests). Still owner checks: paste by hand, `Ctrl+Z` doing nothing, and the feel of the wrap and the check motion.
 
-`DESIGN.md` still lists the 1.06 s caret blink from the static shell. The native textarea caret replaces the fake one, so that row is proposed for removal at this checkpoint. The shadow of the old caret (`--caret`) stays as the textarea's `caret-color`.
+`DESIGN.md` no longer lists the 1.06 s caret blink: the native textarea caret replaced the fake one. The shadow of the old caret (`--caret`) stays as the textarea's `caret-color`.
+
+Row spacing was reduced to `--row-pad-y: 5px` with `--row-height: 34px` in `DESIGN.md` and `src/styles.css`; those two tokens are the knob for the gap between Items. The spellcheck underline is `ui.spellcheck`, off by default and read through the `get_ui` command. A dev build now reads `config.toml` at the repo root (ignored by git), while a release build still reads `%APPDATA%\dot\config.toml`.
 
 ## Open questions
 

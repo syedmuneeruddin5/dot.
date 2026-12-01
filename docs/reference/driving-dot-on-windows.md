@@ -118,7 +118,7 @@ Measure at least 60 s after a hide; WebView2 releases memory on its own schedule
 
 ## Change the config
 
-`%APPDATA%\dot\config.toml` is read once at startup. Edit, then `--quit` and start again. Keep a copy first — the file is the owner's.
+A dev build reads `config.toml` at the repo root; a release build reads `%APPDATA%\dot\config.toml`. Either is read once at startup, so edit, then `--quit` and start again. Keep a copy first — the file is the owner's.
 
 ## Gotchas
 

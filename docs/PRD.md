@@ -190,7 +190,7 @@ Array order is the manual order. `priority` is 0 (none) to 3 and exists from v1 
 
 **6.7 Undo** Native textarea undo cannot span items. Implement one app-level history of list snapshots covering edits, splits, merges, deletes, checks and moves. Typing is grouped into chunks (pause or boundary based). Undo history clears when the day changes.
 
-**6.8 Config file** (`%APPDATA%\dot\config.toml`, created with commented defaults if missing, read at startup; restart to apply during development)
+**6.8 Config file** (`%APPDATA%\dot\config.toml` for a release build; a dev build reads `config.toml` at the repo root so it is edited beside the code. Created with commented defaults if missing, read at startup; restart to apply during development)
 
 | Key | Default |
 | --- | --- |
@@ -203,6 +203,7 @@ Array order is the manual order. `priority` is 0 (none) to 3 and exists from v1 
 | `behavior.day_start_hour` | `4` |
 | `behavior.history_retention_days` | `30` |
 | `ui.show_tray_icon` | `true` |
+| `ui.spellcheck` | `false` |
 | `startup.launch_at_login` | `true` |
 | `logging.level` | `info` |
 

@@ -10,6 +10,7 @@ const EASE: [number, number, number, number] = [0.22, 1, 0.36, 1];
 const DEFAULT_CHECK_BINDING = "Ctrl+.";
 
 type Keybindings = { toggle_done: string };
+type Ui = { spellcheck: boolean };
 
 export default function App() {
   const reduce = useReducedMotion();
@@ -17,6 +18,7 @@ export default function App() {
   const [showId, setShowId] = useState(0);
   const [scrolling, setScrolling] = useState(false);
   const [checkBinding, setCheckBinding] = useState(DEFAULT_CHECK_BINDING);
+  const [spellcheck, setSpellcheck] = useState(false);
   const scrollRef = useRef<HTMLElement>(null);
   const thumbRef = useRef<HTMLDivElement>(null);
   const hideTimer = useRef<number | undefined>(undefined);
@@ -39,10 +41,13 @@ export default function App() {
 
   useEffect(() => () => window.clearTimeout(hideTimer.current), []);
 
-  // Rust owns the config; this reads the window-local keys once, like the rest of it.
+  // Rust owns the config; this reads the screen settings once, like the rest of it.
   useEffect(() => {
     invoke<Keybindings>("get_keybindings")
       .then((keys) => setCheckBinding(keys.toggle_done))
+      .catch(() => {});
+    invoke<Ui>("get_ui")
+      .then((ui) => setSpellcheck(ui.spellcheck))
       .catch(() => {});
   }, []);
 
@@ -146,7 +151,7 @@ export default function App() {
         <h1 className="dot-heading">Today</h1>
         <div className="dot-list">
           {items.map((item) => (
-            <Row key={item.id} item={item} checkBinding={checkBinding} />
+            <Row key={item.id} item={item} checkBinding={checkBinding} spellcheck={spellcheck} />
           ))}
         </div>
       </motion.main>
@@ -160,7 +165,15 @@ export default function App() {
   );
 }
 
-function Row({ item, checkBinding }: { item: Item; checkBinding: string }) {
+function Row({
+  item,
+  checkBinding,
+  spellcheck,
+}: {
+  item: Item;
+  checkBinding: string;
+  spellcheck: boolean;
+}) {
   const ref = useRef<HTMLTextAreaElement>(null);
   const focus = useList((state) => state.focus);
 
@@ -255,6 +268,7 @@ function Row({ item, checkBinding }: { item: Item; checkBinding: string }) {
         ref={ref}
         className="dot-text"
         rows={1}
+        spellCheck={spellcheck}
         value={item.text}
         onChange={(event) => useList.getState().setText(item.id, event.target.value)}
         onKeyDown={onKeyDown}

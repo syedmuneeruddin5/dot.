@@ -1,4 +1,4 @@
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 
 /// `%APPDATA%\dot` on Windows, the XDG config home elsewhere. Fixed by PRD §6.6,
 /// independent of the bundle identifier.
@@ -13,7 +13,14 @@ pub fn app_dir() -> PathBuf {
     base.unwrap_or_else(|| PathBuf::from(".")).join("dot")
 }
 
+/// Dev builds read the project's own `config.toml` so it sits beside the code; a release
+/// build keeps the PRD location.
 pub fn config_file() -> PathBuf {
+    if cfg!(debug_assertions)
+        && let Some(root) = Path::new(env!("CARGO_MANIFEST_DIR")).parent()
+    {
+        return root.join("config.toml");
+    }
     app_dir().join("config.toml")
 }
 

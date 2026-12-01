@@ -82,7 +82,8 @@ pub fn run() {
             hide_window,
             quit,
             painted,
-            get_keybindings
+            get_keybindings,
+            get_ui
         ])
         .setup(move |app| {
             // The single-instance plugin has already exited a second process, so `--quit` here
@@ -101,7 +102,7 @@ pub fn run() {
             let config = app.state::<Config>();
             let mode = config.mode();
             log::info!(
-                "starting mode={} window={}x{} anchor={} shortcut={:?} check={:?} tray={} autostart={} level={level} console={console}",
+                "starting mode={} window={}x{} anchor={} shortcut={:?} check={:?} tray={} spellcheck={} autostart={} level={level} console={console}",
                 mode.name(),
                 config.window.width,
                 config.window.height,
@@ -109,6 +110,7 @@ pub fn run() {
                 config.shortcut.toggle,
                 config.keybindings.toggle_done,
                 config.ui.show_tray_icon,
+                config.ui.spellcheck,
                 config.startup.launch_at_login,
             );
 
@@ -382,6 +384,12 @@ fn quit(app: AppHandle) {
 #[tauri::command]
 fn get_keybindings(config: tauri::State<Config>) -> config::Keybindings {
     config.keybindings.clone()
+}
+
+/// The screen settings React reads once: the spellcheck underline.
+#[tauri::command]
+fn get_ui(config: tauri::State<Config>) -> config::Ui {
+    config.ui.clone()
 }
 
 /// The frontend says a frame has been painted; the press timestamp lives in Rust.

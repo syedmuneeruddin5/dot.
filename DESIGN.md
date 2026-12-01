@@ -44,8 +44,8 @@ Both faces are bundled locally as woff2, OFL-1.1. No network requests.
 | `--pad-bottom` | 24px | Below the last item |
 | `--heading-gap` | 8px | Heading to first item |
 | `--row-gap` | 12px | Checkbox to item text |
-| `--row-pad-y` | 7px | Item padding above and below |
-| `--row-height` | 38px | Minimum item height |
+| `--row-pad-y` | 5px | Item padding above and below |
+| `--row-height` | 34px | Minimum item height |
 | `--check-top` | 4px | Checkbox from the top of the row |
 
 ## Radius
@@ -76,4 +76,3 @@ Every animation uses Motion, and reduced motion is respected.
 | Hide | instant, no fade |
 | Checkbox | border-colour and background-colour, 120ms ease |
 | Scrollbar | fade 200ms ease-out, hides 700ms after the list stops moving |
-| Caret | blink 1.06s, `steps(1, end)` |
