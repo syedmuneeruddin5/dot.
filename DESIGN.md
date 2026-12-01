@@ -63,8 +63,8 @@ The mark is a 10px SVG with a 1.6px stroke and round caps and joins.
 
 ## Scrollbar
 
-5px wide, 999px radius, 2px from the right edge and 4px from the top. Hidden until the
-list moves.
+5px wide, 999px radius, 2px from the right edge and 4px from the top. The track ends 4px
+above the bottom edge and the thumb is never shorter than 28px. Hidden until the list moves.
 
 ## Motion
 

@@ -157,7 +157,7 @@ Cloud sync, accounts, mobile, sub-tasks or nesting, due dates, reminders, notifi
 
 - **Rust owns:** window lifecycle, global shortcut, tray, config, storage, logical-day logic, logging, single-instance, autostart, CLI flags.
 - **Frontend owns:** rendering, keyboard interaction, animations, undo/redo.
-- **Communication:** Tauri commands (`get_today`, `save_day`, `get_history`, `copy_day_to_today`) and events (`window-shown`, `request-hide`). Hide handshake: Rust emits `request-hide`, the frontend plays the exit animation, then calls `confirm_hide`. Rust hides anyway after a short timeout (\~250 ms) if no confirm arrives.
+- **Communication:** Tauri commands (`get_today`, `save_day`, `get_history`, `copy_day_to_today`) and the `window-shown` event. Hide is immediate: `Esc` or focus loss hides the window in the same frame. There is no hide handshake, and none is planned, because `DESIGN.md` keeps the hide instant.
 
 **6.3 Window setup** Frameless, transparent, non-resizable, skip-taskbar, always-on-top, created hidden. Create windows from async Rust code, not from synchronous commands (deadlock risk on Windows). When acrylic is added, html and body must both be transparent. Fixed window size is deliberate: window resizing lags with acrylic, so the list scrolls inside a fixed window. The shadow stays on: Windows only rounds a window that has one, and the CSS corner radius must match Windows' 8 px. There is no shadow-off variant (Phase 0).
 
