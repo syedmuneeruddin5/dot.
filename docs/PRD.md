@@ -149,7 +149,7 @@ Cloud sync, accounts, mobile, sub-tasks or nesting, due dates, reminders, notifi
 | Font | Instrument Sans for items and Instrument Serif for the heading, bundled locally (no network requests) |
 | Editor | No editor framework (no Tiptap, Lexical, ProseMirror, BlockNote). One auto-growing `<textarea>` per item with custom focus management. Use CSS `field-sizing: content` where supported, with a small fallback for other webviews later |
 | State | Zustand. App-level undo stack (own implementation, small) |
-| Validation | Zod for file schemas |
+| Validation | Zod for IPC payloads |
 | Drag (Phase 10+) | dnd-kit or Pragmatic drag-and-drop, decided at that time |
 | Tooling | Vitest for frontend logic, Rust unit tests for day logic and storage, Biome for lint and format |
 
@@ -172,7 +172,7 @@ Cloud sync, accounts, mobile, sub-tasks or nesting, due dates, reminders, notifi
 
 **6.6 Storage and data model**
 
-- Location: `%APPDATA%\dot\days\YYYY-MM-DD.json`, one file per logical day.
+- Location: `%APPDATA%\dot\days\YYYY-MM-DD.json`, one file per logical day. A dev build keeps its `days` folder at the repo root, like its config; a release build uses the path above.
 - Writes: debounced (\~250 ms), atomic (write temp file, then rename), flushed on hide and on exit. A corrupt file is renamed `.corrupt-<timestamp>`, logged, and the app continues with an empty list. The app never crashes on bad data.
 - Single-instance protection prevents two processes writing the same files.
 

@@ -48,6 +48,10 @@ _Avoid_: Archive, past lists, backup
 The moment today's logical day stops matching the day file last opened, so a fresh list is loaded.
 _Avoid_: Reset, midnight reset, daily wipe
 
+**Flush**:
+Writing the in-memory list to its day file immediately, skipping the debounce; happens on hide, on exit and on rollover.
+_Avoid_: Save now, sync (when meaning a flush)
+
 **Run mode**:
 How much of the app stays resident while hidden: `warm`, `cold` or `hybrid`.
 _Avoid_: Memory mode, startup mode
