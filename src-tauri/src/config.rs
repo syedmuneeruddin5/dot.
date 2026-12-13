@@ -102,6 +102,10 @@ pub struct Behavior {
     pub run_mode: String,
     /// Hybrid only: destroy the hidden window after this many idle minutes. `0` = never.
     pub hybrid_idle_destroy_minutes: i64,
+    /// The hour a new logical day starts, 0–23. See PRD §6.2.
+    pub day_start_hour: i64,
+    /// How many logical days stay on disk.
+    pub history_retention_days: i64,
 }
 
 impl Default for Behavior {
@@ -109,6 +113,8 @@ impl Default for Behavior {
         Self {
             run_mode: "hybrid".into(),
             hybrid_idle_destroy_minutes: 10,
+            day_start_hour: 4,
+            history_retention_days: 30,
         }
     }
 }
@@ -283,6 +289,22 @@ fn validate(config: &mut Config, notes: &mut Vec<String>) {
         config.behavior.hybrid_idle_destroy_minutes =
             Behavior::default().hybrid_idle_destroy_minutes;
     }
+    if !(0..=23).contains(&config.behavior.day_start_hour) {
+        notes.push(format!(
+            "behavior.day_start_hour {} is not 0..23; using {}",
+            config.behavior.day_start_hour,
+            Behavior::default().day_start_hour
+        ));
+        config.behavior.day_start_hour = Behavior::default().day_start_hour;
+    }
+    if config.behavior.history_retention_days < 1 {
+        notes.push(format!(
+            "behavior.history_retention_days {} is below 1; using {}",
+            config.behavior.history_retention_days,
+            Behavior::default().history_retention_days
+        ));
+        config.behavior.history_retention_days = Behavior::default().history_retention_days;
+    }
 }
 
 #[cfg(test)]
@@ -382,6 +404,30 @@ mod tests {
             config.behavior.hybrid_idle_destroy_minutes,
             Behavior::default().hybrid_idle_destroy_minutes
         );
+        assert_eq!(notes.len(), 1);
+    }
+
+    #[test]
+    fn an_out_of_range_day_start_hour_falls_back() {
+        let mut config = Config::default();
+        config.behavior.day_start_hour = 24;
+        let mut notes = Vec::new();
+
+        validate(&mut config, &mut notes);
+
+        assert_eq!(config.behavior.day_start_hour, 4);
+        assert_eq!(notes.len(), 1);
+    }
+
+    #[test]
+    fn a_bad_history_retention_falls_back() {
+        let mut config = Config::default();
+        config.behavior.history_retention_days = 0;
+        let mut notes = Vec::new();
+
+        validate(&mut config, &mut notes);
+
+        assert_eq!(config.behavior.history_retention_days, 30);
         assert_eq!(notes.len(), 1);
     }
 }

@@ -522,8 +522,10 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "1aa79e62e7697b8e29b513a68abacf485adcd1fe8284a4316c5ae868e6633327"
 dependencies = [
  "iana-time-zone",
+ "js-sys",
  "num-traits",
  "serde",
+ "wasm-bindgen",
  "windows-link",
 ]
 
@@ -914,14 +916,17 @@ dependencies = [
 name = "dot"
 version = "0.1.0"
 dependencies = [
+ "chrono",
  "log",
  "serde",
+ "serde_json",
  "tauri",
  "tauri-build",
  "tauri-plugin-autostart",
  "tauri-plugin-global-shortcut",
  "tauri-plugin-log",
  "tauri-plugin-single-instance",
+ "tempfile",
  "toml 0.9.12+spec-1.1.0",
  "webview2-com",
  "windows",

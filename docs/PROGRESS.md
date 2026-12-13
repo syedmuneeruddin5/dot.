@@ -11,7 +11,7 @@ The current phase and the questions still waiting on the owner. Update both in t
 | 2 — Run modes and system integration | done, signed off 2026-11-22 | `phase(2): run modes and system integration` | `warm`, `cold`, `hybrid`; single instance; `--quit`; tray; autostart; shortcut-failure surface; show/hide/paint timings |
 | 3 — Design direction and visual shell | done, signed off 2026-11-29 | `phase(3): design direction and the visual shell` | `DESIGN.md` created; Quiet direction, Instrument Sans items, Instrument Serif heading; static shell only |
 | 4 — Editing engine | done, signed off 2026-12-01 | `phase(4): editing engine in memory` | in-memory only; no undo until Phase 6; check key from `[keybindings] toggle_done`; sign-off review fixes in `fix(4)` |
-| 5 — Persistence and logical days | not started | — | spec in `.scratch/phase-5-persistence/spec.md`; decisions agreed 2026-12-13 |
+| 5 — Persistence and logical days | done, pending sign-off | `phase(5): persistence and logical days` | day files per logical day; corrupt files kept aside; 30-day prune; dev `days/` at the repo root |
 | 6 — Undo, redo and move | not started | — | v0.1 milestone |
 | 7 — Acrylic background | not started | — | |
 | 8 — Priority and ordering | not started | — | one ordering implementation: priority groups, checked items sinking within their group |
@@ -50,6 +50,16 @@ The sign-off review found one Phase 4 defect, fixed in `fix(4)`: a hidden window
 Deferred from that review, most likely to bite first: hybrid's idle destroy checks the generation and then destroys, so a show in that gap can lose its window (`lib.rs` `schedule_idle_destroy`); warm mode logs and returns when its window is gone, so a lost window is unrecoverable until restart; nothing flushes list state on hide or exit yet, which Phase 5 must add; the CSP and the capability grant stay loose until `docs/future/security.md` is built; `keybindings.move_up`/`move_down` from PRD §6.8 belong to Phase 6.
 
 At sign-off the owner closed the doc gaps the review found: `DESIGN.md` now states the 28px minimum thumb and the 4px bottom track inset, and PRD §6.2 describes the immediate hide instead of a `request-hide` handshake that never existed.
+
+## Phase 5 outcome
+
+Built: `behavior.day_start_hour` (default 4) and `behavior.history_retention_days` (default 30) in the Rust config; `src-tauri/src/day.rs` logical-day math (local wall clock minus the hour, so DST cannot change the answer); `src-tauri/src/storage.rs` owning `days/<YYYY-MM-DD>.json` with `schemaVersion` 1, the PRD §6.6 shape, atomic temp-write-then-rename saves, the empty-day delete rule, corrupt or unreadable files renamed `.corrupt-<unix>` and logged, and retention pruning; `src-tauri/src/live.rs` as the Rust-held snapshot with one 250 ms debounce timer and a flush; load and prune at startup; rollover only in the show path; one lifecycle mutex shared by show, dismiss and the hybrid idle destroyer; `get_today` and `save_day` on the bridge; Zod validation in `src/bridge.ts`; hydration on mount and on every `window-shown` with rows gated on the answer; and a whole-list save after every mutation. Dev builds write `days/` at the repo root (ignored); a release build keeps `%APPDATA%\dot\days`.
+
+Verified: `cargo test` (45), `pnpm test` (38), `pnpm lint`, `pnpm exec tsc --noEmit`, `pnpm build`, `cargo fmt --check`. A dev smoke run logged the day loaded, pruned 0 files and created the hidden window. The two-axis review found two spec defects (an empty day rejected by Zod; a warm window able to paint yesterday's list) and two data-safety gaps (an unreadable file could be overwritten; a failed rollover flush could drop the old snapshot); all four are fixed, and the debounce is one restarted timer as the spec says.
+
+Not verified here: the three hide modes and the idle destroy on a release build, the feel of the open with a stored list, and the release-build `--debug` log. Owner checks from the spec: type, hide, kill and restart; change the clock or `day_start_hour` and watch the rollover; inspect `days/` for one file per day with content; hand-edit a file to see the corrupt path; and check hybrid hide/show around the idle destroy.
+
+Known shortcut: saves have no `fsync`, so an app kill cannot lose a save but a power cut can. The `shortcut:` comment at the write site names that limit.
 
 ## Open questions
 

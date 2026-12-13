@@ -1,24 +1,33 @@
 mod config;
+mod day;
+mod live;
 mod logging;
 mod paths;
 mod platform;
+mod storage;
 mod tray;
 mod window;
 
 use config::{Config, Mode};
+use live::LiveList;
 use std::sync::Mutex;
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::time::{Duration, Instant};
+use storage::{Item, Storage};
 use tauri::{AppHandle, Emitter, Manager, RunEvent, WebviewWindow};
 use tauri_plugin_global_shortcut::{GlobalShortcutExt, Shortcut, ShortcutState};
 
 const DEFAULT_SHORTCUT: &str = "Alt+Shift+N";
+/// A burst of edits becomes one write after this long; a flush skips the wait.
+const SAVE_DEBOUNCE_MS: u64 = 250;
 
-/// Not config: the show in flight, and the counter that cancels a pending hybrid destroy.
+/// Not config: the show in flight, the counter that cancels a pending hybrid destroy, and the
+/// lock that makes show, dismiss and that destroyer take turns.
 #[derive(Default)]
 struct Runtime {
     show_started: Mutex<Option<Instant>>,
     generation: AtomicU64,
+    lifecycle: Mutex<()>,
 }
 
 pub fn run() {
@@ -83,7 +92,9 @@ pub fn run() {
             quit,
             painted,
             get_keybindings,
-            get_ui
+            get_ui,
+            get_today,
+            save_day
         ])
         .setup(move |app| {
             // The single-instance plugin has already exited a second process, so `--quit` here
@@ -130,6 +141,9 @@ pub fn run() {
 
             apply_autostart(app.handle());
 
+            // Before any window exists, so the first `get_today` has the day already loaded.
+            open_day(app.handle());
+
             if mode != Mode::Cold {
                 let window = window::create(app.handle(), &config.window)?;
                 log::info!("window {} created hidden", window.label());
@@ -147,9 +161,13 @@ pub fn run() {
         .expect("dot failed to build");
 
     // Cold and hybrid destroy the last window; that must not end the app.
-    app.run(|_app, event| match event {
+    app.run(|app, event| match event {
         RunEvent::ExitRequested { api, code, .. } if code.is_none() => api.prevent_exit(),
-        RunEvent::Exit => log::logger().flush(),
+        RunEvent::Exit => {
+            // Before the logger, so a failed save is still written to the log file.
+            flush(app);
+            log::logger().flush();
+        }
         _ => {}
     });
 }
@@ -245,6 +263,59 @@ fn on_off(value: bool) -> &'static str {
     if value { "on" } else { "off" }
 }
 
+/// The lifecycle lock: a poisoned one still serialises, so recover instead of panicking.
+fn lock<T>(mutex: &Mutex<T>) -> std::sync::MutexGuard<'_, T> {
+    mutex.lock().unwrap_or_else(|err| err.into_inner())
+}
+
+/// Loads the current logical day, then prunes, before any window exists (PRD §6.6).
+fn open_day(app: &AppHandle) {
+    let config = app.state::<Config>();
+    let today = day::today(config.behavior.day_start_hour);
+    let storage = Storage::new(paths::days_dir());
+    let items = storage.load(today);
+    log::info!("day loaded day={today} items={}", items.len());
+    app.manage(storage);
+    app.manage(LiveList::new(today, items));
+    prune_days(app);
+}
+
+/// Keeps the days folder to the retention window on every open. Runs on each show, so a
+/// window left open across midnight still prunes for the day it next opens on.
+fn prune_days(app: &AppHandle) {
+    let Some(storage) = app.try_state::<Storage>() else {
+        return;
+    };
+    let config = app.state::<Config>();
+    let today = day::today(config.behavior.day_start_hour);
+    let pruned = storage.prune(today, config.behavior.history_retention_days as usize);
+    if pruned > 0 {
+        log::info!("pruned {pruned} day files day={today}");
+    } else {
+        log::debug!("pruned 0 day files day={today}");
+    }
+}
+
+/// Rollover, only in the show path and only before the window is presented (PRD §6.6).
+fn roll_over(app: &AppHandle) {
+    let (Some(live), Some(storage)) = (app.try_state::<LiveList>(), app.try_state::<Storage>())
+    else {
+        return;
+    };
+    let config = app.state::<Config>();
+    let today = day::today(config.behavior.day_start_hour);
+    if let Some(old) = live.rollover(&storage, today) {
+        log::info!("rollover from={old} to={today}");
+    }
+}
+
+/// Writes the live snapshot now, skipping the debounce. Safe before setup has finished.
+fn flush(app: &AppHandle) {
+    if let (Some(live), Some(storage)) = (app.try_state::<LiveList>(), app.try_state::<Storage>()) {
+        live.flush(&storage);
+    }
+}
+
 fn toggle(app: &AppHandle) {
     match app.get_webview_window("main") {
         Some(window) if window.is_visible().unwrap_or(false) => dismiss(app),
@@ -256,34 +327,49 @@ fn show(app: &AppHandle) {
     let config = app.state::<Config>();
     let mode = config.mode();
     let started = Instant::now();
+    let runtime = app.state::<Runtime>();
 
     // A pending hybrid destroy is now stale.
-    app.state::<Runtime>()
-        .generation
-        .fetch_add(1, Ordering::SeqCst);
+    runtime.generation.fetch_add(1, Ordering::SeqCst);
     // Taken by `painted`, so a cold window can report as soon as its page mounts.
-    *app.state::<Runtime>().show_started.lock().unwrap() = Some(started);
+    *lock(&runtime.show_started) = Some(started);
 
-    if let Some(window) = app.get_webview_window("main") {
-        if mode == Mode::Hybrid {
-            // Posted to the main thread; `show` is queued behind it, so the order holds.
-            platform::set_memory_level(&window, false);
+    // The check-and-act is one step with `dismiss` and the idle destroyer: a show can never
+    // land between that destroyer's check and its destroy.
+    {
+        let _lifecycle = lock(&runtime.lifecycle);
+
+        // A window left open across the rollover keeps its list; only an open swaps days.
+        roll_over(app);
+        prune_days(app);
+
+        if let Some(window) = app.get_webview_window("main") {
+            if mode == Mode::Hybrid {
+                // Posted to the main thread; `show` is queued behind it, so the order holds.
+                platform::set_memory_level(&window, false);
+            }
+            present(app, &window, started, mode);
+            return;
         }
-        present(app, &window, started, mode);
-        return;
+
+        if mode == Mode::Warm {
+            log::warn!("show: warm mode has no window");
+            return;
+        }
     }
 
-    if mode == Mode::Warm {
-        log::warn!("show: warm mode has no window");
-        return;
-    }
-
-    // Creation must not block the caller (hotkey, tray, second launch) on the main thread.
+    // Creation must not block the caller (hotkey, tray, second launch) on the main thread,
+    // and the lifecycle lock stays off it so a dismiss cannot deadlock on creation.
     let app = app.clone();
     tauri::async_runtime::spawn(async move {
         let config = app.state::<Config>();
         match window::create(&app, &config.window) {
-            Ok(window) => present(&app, &window, started, mode),
+            Ok(window) => {
+                // Re-taken after creation, so the destroyer cannot slip in before the show.
+                let runtime = app.state::<Runtime>();
+                let _lifecycle = lock(&runtime.lifecycle);
+                present(&app, &window, started, mode);
+            }
             Err(err) => log::error!("could not create the window: {err}"),
         }
     });
@@ -311,6 +397,9 @@ fn present(app: &AppHandle, window: &WebviewWindow, started: Instant, mode: Mode
 fn dismiss(app: &AppHandle) {
     let config = app.state::<Config>();
     let mode = config.mode();
+    let runtime = app.state::<Runtime>();
+    // Held across the visibility check and the hide, so no show can interleave.
+    let _lifecycle = lock(&runtime.lifecycle);
     let Some(window) = app.get_webview_window("main") else {
         return;
     };
@@ -337,6 +426,8 @@ fn dismiss(app: &AppHandle) {
         mode.name(),
         started.elapsed().as_secs_f64() * 1000.0
     );
+    // The window is already gone or hidden, so the write never depends on the webview.
+    flush(app);
 }
 
 /// One sleeping thread per hide, cancelled by the generation counter on the next show.
@@ -352,7 +443,10 @@ fn schedule_idle_destroy(app: &AppHandle, minutes: i64) {
     let app = app.clone();
     std::thread::spawn(move || {
         std::thread::sleep(Duration::from_secs((minutes as u64).saturating_mul(60)));
-        if app.state::<Runtime>().generation.load(Ordering::SeqCst) != generation {
+        let runtime = app.state::<Runtime>();
+        // The same lock as show and dismiss: check and destroy are one act.
+        let _lifecycle = lock(&runtime.lifecycle);
+        if runtime.generation.load(Ordering::SeqCst) != generation {
             return;
         }
         if let Some(window) = app.get_webview_window("main")
@@ -360,11 +454,14 @@ fn schedule_idle_destroy(app: &AppHandle, minutes: i64) {
             && window.destroy().is_ok()
         {
             log::info!("hybrid: window destroyed after {minutes} min hidden");
+            // The webview is gone, so the hidden list is Rust's to write now.
+            flush(&app);
         }
     });
 }
 
 fn quit_app(app: &AppHandle) {
+    flush(app);
     log::info!("quit");
     log::logger().flush();
     app.exit(0);
@@ -392,10 +489,52 @@ fn get_ui(config: tauri::State<Config>) -> config::Ui {
     config.ui.clone()
 }
 
+/// `get_today`'s payload: the loaded logical day as `YYYY-MM-DD`, and its Items.
+#[derive(serde::Serialize)]
+struct Today {
+    day: String,
+    items: Vec<Item>,
+}
+
+/// The loaded day. It never swaps days; a rollover only happens in the show path.
+#[tauri::command]
+fn get_today(live: tauri::State<LiveList>) -> Today {
+    let (day, items) = live.get();
+    Today {
+        day: day.to_string(),
+        items,
+    }
+}
+
+/// The whole list after every mutation. Rust stamps the day; the frontend never sends one.
+#[tauri::command]
+fn save_day(app: AppHandle, items: Vec<Item>) {
+    let Some(live) = app.try_state::<LiveList>() else {
+        return;
+    };
+    // Every save replaces the pending payload; the live timer picks the newest one up, so a
+    // burst of edits leaves one sleeping thread, not one per keystroke.
+    if !live.snapshot(items) {
+        return;
+    }
+    std::thread::spawn(move || {
+        loop {
+            std::thread::sleep(Duration::from_millis(SAVE_DEBOUNCE_MS));
+            if let (Some(live), Some(storage)) =
+                (app.try_state::<LiveList>(), app.try_state::<Storage>())
+                && live.write_if_current(&storage)
+            {
+                return;
+            }
+        }
+    });
+}
+
 /// The frontend says a frame has been painted; the press timestamp lives in Rust.
 #[tauri::command]
 fn painted(app: AppHandle) {
-    match app.state::<Runtime>().show_started.lock().unwrap().take() {
+    let runtime = app.state::<Runtime>();
+    match lock(&runtime.show_started).take() {
         Some(started) => log::info!(
             "paint paint_ms={:.1}",
             started.elapsed().as_secs_f64() * 1000.0

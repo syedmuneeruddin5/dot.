@@ -34,6 +34,7 @@ type List = {
   remove: (id: string) => void;
   paste: (id: string, pasted: string, start: number, end: number) => void;
   toggle: (id: string) => void;
+  loadDay: (items: Item[]) => void;
   focusItem: (id: string, offset: number) => void;
   clearFocus: () => void;
   resetOnShow: () => void;
@@ -131,6 +132,9 @@ export const useList = create<List>((set) => ({
     })),
 
   focusItem: (id, offset) => set({ focus: { id, offset } }),
+
+  // A loaded day with no Items is corruption, so it opens as the empty state.
+  loadDay: (items) => set({ items: items.length > 0 ? items : [makeItem()], focus: null }),
 
   clearFocus: () => set({ focus: null }),
 

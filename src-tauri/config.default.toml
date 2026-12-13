@@ -23,6 +23,10 @@ toggle_done = "Ctrl+."
 run_mode = "hybrid"
 # Hybrid only: destroy the hidden window after this many idle minutes (0 = never).
 hybrid_idle_destroy_minutes = 10
+# The hour a new logical day starts, 0–23. Work before it counts toward the previous day.
+day_start_hour = 4
+# How many logical days stay on disk; older day files are pruned.
+history_retention_days = 30
 
 [ui]
 # Tray icon with Open and Quit. With it off, `dot.exe --quit` is the way out.

@@ -27,3 +27,13 @@ pub fn config_file() -> PathBuf {
 pub fn logs_dir() -> PathBuf {
     app_dir().join("logs")
 }
+
+/// Dev builds keep their days at the repo root so testing never touches the real list.
+pub fn days_dir() -> PathBuf {
+    if cfg!(debug_assertions)
+        && let Some(root) = Path::new(env!("CARGO_MANIFEST_DIR")).parent()
+    {
+        return root.join("days");
+    }
+    app_dir().join("days")
+}

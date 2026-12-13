@@ -2,6 +2,7 @@ import { invoke } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
 import { motion, useReducedMotion } from "motion/react";
 import { useEffect, useRef, useState } from "react";
+import { parseDay } from "./bridge";
 import { caretLine } from "./caret";
 import { matchesBinding } from "./keybindings";
 import { type Item, useList } from "./store";
@@ -16,12 +17,14 @@ export default function App() {
   const reduce = useReducedMotion();
   const items = useList((state) => state.items);
   const [showId, setShowId] = useState(0);
+  const [hydrated, setHydrated] = useState(false);
   const [scrolling, setScrolling] = useState(false);
   const [checkBinding, setCheckBinding] = useState(DEFAULT_CHECK_BINDING);
   const [spellcheck, setSpellcheck] = useState(false);
   const scrollRef = useRef<HTMLElement>(null);
   const thumbRef = useRef<HTMLDivElement>(null);
   const hideTimer = useRef<number | undefined>(undefined);
+  const swapping = useRef(false);
 
   // The native bar is hidden; this 5px thumb appears only while the list moves.
   const showScrollbar = () => {
@@ -63,13 +66,36 @@ export default function App() {
         }),
       );
 
+    // Rust owns the day; this swaps in whatever it loaded, and a bad answer opens the empty state.
+    const hydrate = () =>
+      invoke("get_today")
+        .then(parseDay)
+        .catch((error) => {
+          console.error("get_today failed", error);
+          return null;
+        })
+        .then((day) => {
+          if (!alive) return;
+          // A load is not an edit, so the save subscription below ignores it.
+          swapping.current = true;
+          useList.getState().loadDay(day ? day.items : []);
+          swapping.current = false;
+          useList.getState().resetOnShow();
+          setHydrated(true);
+        });
+
     report();
+    hydrate();
     const unlisten = listen("window-shown", () => {
       // A hidden window keeps its DOM focus; PRD §5.2 says an open list has no caret.
       if (document.activeElement instanceof HTMLElement) document.activeElement.blur();
       setShowId((n) => n + 1);
-      useList.getState().resetOnShow();
+      // Nothing from the last open may be painted or edited while the day is re-read; a save
+      // from that gap would land yesterday's Items on the day Rust has already swapped in.
+      setHydrated(false);
+      swapping.current = true;
       report();
+      hydrate();
     });
 
     return () => {
@@ -78,10 +104,15 @@ export default function App() {
     };
   }, []);
 
-  // An empty list opens with the caret in its only Item, before the first show too.
-  useEffect(() => {
-    useList.getState().resetOnShow();
-  }, []);
+  // Rust debounces and stamps the day; every real edit sends the whole list.
+  useEffect(
+    () =>
+      useList.subscribe((state, previous) => {
+        if (swapping.current || state.items === previous.items) return;
+        invoke("save_day", { items: state.items }).catch(() => {});
+      }),
+    [],
+  );
 
   // Escape hides, Ctrl+Q quits, and a keystroke with no caret starts editing the last Item.
   useEffect(() => {
@@ -152,9 +183,10 @@ export default function App() {
       >
         <h1 className="dot-heading">Today</h1>
         <div className="dot-list">
-          {items.map((item) => (
-            <Row key={item.id} item={item} checkBinding={checkBinding} spellcheck={spellcheck} />
-          ))}
+          {hydrated &&
+            items.map((item) => (
+              <Row key={item.id} item={item} checkBinding={checkBinding} spellcheck={spellcheck} />
+            ))}
         </div>
       </motion.main>
       <motion.div

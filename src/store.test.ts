@@ -129,6 +129,43 @@ describe("toggle", () => {
   });
 });
 
+describe("loadDay", () => {
+  it("replaces the list in order, keeping every field", () => {
+    const loaded: Item[] = [
+      {
+        id: "b",
+        text: "second first",
+        done: true,
+        priority: 3,
+        createdAt: "2026-12-01T08:00:00.000Z",
+        updatedAt: "2026-12-01T09:00:00.000Z",
+      },
+      {
+        id: "a",
+        text: "line one\nline two",
+        done: false,
+        priority: 1,
+        createdAt: "2026-12-01T10:00:00.000Z",
+        updatedAt: "2026-12-01T10:00:00.000Z",
+      },
+    ];
+
+    useList.getState().loadDay(loaded);
+
+    expect(useList.getState().items).toEqual(loaded);
+  });
+
+  it("loads the empty state for a day with no Items", () => {
+    useList.getState().loadDay([]);
+
+    const items = useList.getState().items;
+    expect(items).toHaveLength(1);
+    expect(items[0].text).toBe("");
+    expect(items[0].done).toBe(false);
+    expect(items[0].priority).toBe(0);
+  });
+});
+
 describe("resetOnShow", () => {
   it("puts the caret in a single empty Item", () => {
     seed("");
