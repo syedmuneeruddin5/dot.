@@ -11,7 +11,7 @@ The current phase and the questions still waiting on the owner. Update both in t
 | 2 — Run modes and system integration | done, signed off 2026-11-22 | `phase(2): run modes and system integration` | `warm`, `cold`, `hybrid`; single instance; `--quit`; tray; autostart; shortcut-failure surface; show/hide/paint timings |
 | 3 — Design direction and visual shell | done, signed off 2026-11-29 | `phase(3): design direction and the visual shell` | `DESIGN.md` created; Quiet direction, Instrument Sans items, Instrument Serif heading; static shell only |
 | 4 — Editing engine | done, signed off 2026-12-01 | `phase(4): editing engine in memory` | in-memory only; no undo until Phase 6; check key from `[keybindings] toggle_done`; sign-off review fixes in `fix(4)` |
-| 5 — Persistence and logical days | done, pending sign-off | `phase(5): persistence and logical days` | day files per logical day; corrupt files kept aside; 30-day prune; dev `days/` at the repo root |
+| 5 — Persistence and logical days | done, signed off 2026-12-14 | `phase(5): persistence and logical days` | day files per logical day; corrupt files kept aside; 30-day prune; dev `days/` at the repo root |
 | 6 — Undo, redo and move | not started | — | v0.1 milestone |
 | 7 — Acrylic background | not started | — | |
 | 8 — Priority and ordering | not started | — | one ordering implementation: priority groups, checked items sinking within their group |
@@ -60,6 +60,8 @@ Verified: `cargo test` (45), `pnpm test` (38), `pnpm lint`, `pnpm exec tsc --noE
 Not verified here: the three hide modes and the idle destroy on a release build, the feel of the open with a stored list, and the release-build `--debug` log. Owner checks from the spec: type, hide, kill and restart; change the clock or `day_start_hour` and watch the rollover; inspect `days/` for one file per day with content; hand-edit a file to see the corrupt path; and check hybrid hide/show around the idle destroy.
 
 Known shortcut: saves have no `fsync`, so an app kill cannot lose a save but a power cut can. The `shortcut:` comment at the write site names that limit.
+
+Signed off by the owner on 2026-12-14.
 
 ## Open questions
 
