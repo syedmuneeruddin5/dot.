@@ -1,0 +1,2 @@
+# Keep text files at LF in every clone; Biome and the pre-commit hook expect LF.
+* text=auto eol=lf
