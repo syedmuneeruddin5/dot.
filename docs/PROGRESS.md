@@ -59,6 +59,8 @@ Verified: `cargo test` (45), `pnpm test` (38), `pnpm lint`, `pnpm exec tsc --noE
 
 Not verified here: the three hide modes and the idle destroy on a release build, the feel of the open with a stored list, and the release-build `--debug` log. Owner checks from the spec: type, hide, kill and restart; change the clock or `day_start_hour` and watch the rollover; inspect `days/` for one file per day with content; hand-edit a file to see the corrupt path; and check hybrid hide/show around the idle destroy.
 
+One fix after sign-off (`fix(5)`): a loaded day drops every Item whose text has no visible characters, so the blank row left behind before a hide does not come back on reopen; a load with no visible text opens as the empty state. PRD §5.2 records the rule. The day file may keep a blank row until the next edit; storage already deletes a file whose Items are all blank.
+
 Known shortcut: saves have no `fsync`, so an app kill cannot lose a save but a power cut can. The `shortcut:` comment at the write site names that limit.
 
 Signed off by the owner on 2026-12-14.

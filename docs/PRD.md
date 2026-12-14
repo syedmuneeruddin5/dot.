@@ -110,6 +110,7 @@ Cloud sync, accounts, mobile, sub-tasks or nesting, due dates, reminders, notifi
 - Items wrap onto multiple lines; no length limit enforced.
 - On open with items, no item has the caret; an empty list opens with the caret in its only item. `Enter` puts the caret at the end of the last item.
 - Clicking the empty space below the list does nothing: no new item and no caret.
+- An Item with no visible text (empty, or spaces and soft breaks only) is dropped when the list loads, so a reopened list never ends in a blank row; a day with no visible text opens as the empty state.
 - Empty state: a single unchecked box with the caret beside it. No "add" button, no placeholder illustration.
 - Checked items show as checked and dimmed. Strikethrough is off by default and is a customization option (`docs/future/customization.md`).
 

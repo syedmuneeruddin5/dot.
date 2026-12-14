@@ -133,8 +133,11 @@ export const useList = create<List>((set) => ({
 
   focusItem: (id, offset) => set({ focus: { id, offset } }),
 
-  // A loaded day with no Items is corruption, so it opens as the empty state.
-  loadDay: (items) => set({ items: items.length > 0 ? items : [makeItem()], focus: null }),
+  // A loaded day drops blank Items; one left with no visible text opens as the empty state.
+  loadDay: (items) => {
+    const filled = items.filter((item) => item.text.trim() !== "");
+    set({ items: filled.length > 0 ? filled : [makeItem()], focus: null });
+  },
 
   clearFocus: () => set({ focus: null }),
 

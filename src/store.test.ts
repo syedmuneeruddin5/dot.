@@ -164,6 +164,39 @@ describe("loadDay", () => {
     expect(items[0].done).toBe(false);
     expect(items[0].priority).toBe(0);
   });
+
+  it("drops a trailing blank Item", () => {
+    const loaded = seed("buy milk", "   ");
+
+    useList.getState().loadDay(loaded);
+
+    expect(texts()).toEqual(["buy milk"]);
+  });
+
+  it("drops a blank Item between Items", () => {
+    const loaded = seed("one", "", "two");
+
+    useList.getState().loadDay(loaded);
+
+    expect(texts()).toEqual(["one", "two"]);
+  });
+
+  it("loads the empty state for a day of only blank Items", () => {
+    useList.getState().loadDay(seed(" ", "\n"));
+
+    const items = useList.getState().items;
+    expect(items).toHaveLength(1);
+    expect(items[0].text).toBe("");
+  });
+
+  it("keeps a day with no blank Item unchanged, with the same ids", () => {
+    const loaded = seed("one", "two");
+
+    useList.getState().loadDay(loaded);
+
+    expect(useList.getState().items).toEqual(loaded);
+    expect(useList.getState().items.map((item) => item.id)).toEqual(["item-0", "item-1"]);
+  });
 });
 
 describe("resetOnShow", () => {
