@@ -15,6 +15,9 @@ toggle = "Alt+Shift+N"
 [keybindings]
 # Check or uncheck the Item with the caret. See docs/reference/keybindings.md.
 toggle_done = "Ctrl+."
+# Move the Item with the caret one slot up or down in the list.
+move_up = "Alt+Up"
+move_down = "Alt+Down"
 
 [behavior]
 # warm | cold | hybrid.

@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { type Item, useList } from "./store";
 
 /** Seeds the store with fixed ids so caret offsets can be asserted. */
@@ -17,8 +17,23 @@ function seed(...texts: string[]): Item[] {
 
 const texts = () => useList.getState().items.map((item) => item.text);
 
+/** 600 ms of fake time ends a 500 ms typing burst. */
+const pause = () => vi.advanceTimersByTime(600);
+
+let day = 0;
+let currentDay = "";
+
 beforeEach(() => {
+  vi.useFakeTimers();
+  vi.setSystemTime(new Date("2026-12-14T09:00:00.000Z"));
+  // A new day key clears the stacks, so one test never sees another's history.
+  currentDay = `test-day-${++day}`;
+  useList.getState().loadDay([], currentDay);
   seed("");
+});
+
+afterEach(() => {
+  vi.useRealTimers();
 });
 
 describe("split", () => {
@@ -215,5 +230,218 @@ describe("resetOnShow", () => {
     useList.getState().resetOnShow();
 
     expect(useList.getState().focus).toBeNull();
+  });
+});
+
+describe("undo and redo", () => {
+  it("takes back a burst of typing as one step and returns the caret", () => {
+    const [item] = seed("");
+
+    useList.getState().setText(item.id, "b", 0, 1);
+    useList.getState().setText(item.id, "bu", 1, 2);
+    useList.getState().setText(item.id, "buy", 2, 3);
+    useList.getState().undo();
+
+    expect(texts()).toEqual([""]);
+    expect(useList.getState().focus).toEqual({ id: item.id, offset: 0 });
+  });
+
+  it("puts the typing back on redo", () => {
+    const [item] = seed("");
+
+    useList.getState().setText(item.id, "buy", 0, 3);
+    useList.getState().undo();
+    useList.getState().redo();
+
+    expect(texts()).toEqual(["buy"]);
+  });
+
+  it("restores the caret after redo", () => {
+    const [item] = seed("");
+
+    useList.getState().setText(item.id, "a", 0, 1);
+    useList.getState().undo();
+    useList.getState().redo();
+
+    expect(useList.getState().focus).toEqual({ id: item.id, offset: 1 });
+  });
+
+  it("starts a new step after a 500 ms pause", () => {
+    const [item] = seed("");
+
+    useList.getState().setText(item.id, "one", 0, 3);
+    pause();
+    useList.getState().setText(item.id, "one two", 3, 7);
+
+    useList.getState().undo();
+    expect(texts()).toEqual(["one"]);
+    useList.getState().undo();
+    expect(texts()).toEqual([""]);
+  });
+
+  it("records a split as its own step and ends the burst", () => {
+    const [item] = seed("ab");
+
+    useList.getState().setText(item.id, "abc", 2, 3);
+    useList.getState().split(item.id, 3);
+
+    useList.getState().undo();
+    expect(texts()).toEqual(["abc"]);
+    useList.getState().undo();
+    expect(texts()).toEqual(["ab"]);
+  });
+
+  it("ends a typing burst on show", () => {
+    const [item] = seed("");
+
+    useList.getState().setText(item.id, "a", 0, 1);
+    useList.getState().resetOnShow();
+    useList.getState().setText(item.id, "ab", 1, 2);
+
+    useList.getState().undo();
+    expect(texts()).toEqual(["a"]);
+  });
+
+  it("takes back a delete and puts the caret back in the Item", () => {
+    const [, second] = seed("one", "two");
+
+    useList.getState().remove(second.id, 2);
+    expect(texts()).toEqual(["one"]);
+
+    useList.getState().undo();
+
+    expect(texts()).toEqual(["one", "two"]);
+    expect(useList.getState().focus).toEqual({ id: second.id, offset: 2 });
+  });
+
+  it("takes back a merge and puts the caret at the join", () => {
+    const [, second] = seed("reply to ", "Sarah");
+
+    useList.getState().mergeIntoPrevious(second.id);
+    expect(texts()).toEqual(["reply to Sarah"]);
+
+    useList.getState().undo();
+
+    expect(texts()).toEqual(["reply to ", "Sarah"]);
+    expect(useList.getState().focus).toEqual({ id: second.id, offset: 0 });
+  });
+
+  it("takes back a multi-line paste as one step", () => {
+    const [item] = seed("a");
+
+    useList.getState().paste(item.id, "one\ntwo\nthree", 1, 1);
+    expect(texts()).toEqual(["aone", "two", "three"]);
+
+    useList.getState().undo();
+
+    expect(texts()).toEqual(["a"]);
+  });
+
+  it("takes back a check and restores the caret", () => {
+    const [item] = seed("buy milk");
+
+    useList.getState().toggle(item.id, 4);
+    expect(useList.getState().items[0].done).toBe(true);
+
+    useList.getState().undo();
+
+    expect(useList.getState().items[0].done).toBe(false);
+    expect(useList.getState().focus).toEqual({ id: item.id, offset: 4 });
+  });
+
+  it("puts the caret at the end of the last Item when the snapshot's Item is gone", () => {
+    const [item] = seed("one");
+    useList.getState().focusItem("missing", 5);
+
+    useList.getState().toggle(item.id);
+    useList.getState().undo();
+
+    expect(useList.getState().focus).toEqual({ id: item.id, offset: 3 });
+  });
+
+  it("clears the redo stack when a new action records", () => {
+    const [item] = seed("");
+
+    useList.getState().setText(item.id, "a", 0, 1);
+    useList.getState().undo();
+    useList.getState().setText(item.id, "b", 0, 1);
+    useList.getState().redo();
+
+    expect(texts()).toEqual(["b"]);
+  });
+
+  it("keeps 100 steps and drops the oldest", () => {
+    const [item] = seed("x");
+    for (let n = 0; n < 101; n++) useList.getState().toggle(item.id, 0);
+
+    for (let n = 0; n < 100; n++) useList.getState().undo();
+    expect(useList.getState().items[0].done).toBe(true);
+
+    useList.getState().undo();
+    expect(useList.getState().items[0].done).toBe(true);
+  });
+});
+
+describe("move", () => {
+  it("swaps with the neighbour and keeps the caret in the Item", () => {
+    const [, second] = seed("one", "two");
+
+    useList.getState().move(second.id, -1, 2);
+
+    expect(texts()).toEqual(["two", "one"]);
+    expect(useList.getState().items[0].id).toBe(second.id);
+    expect(useList.getState().focus).toEqual({ id: second.id, offset: 2 });
+  });
+
+  it("takes back a move", () => {
+    const [, second] = seed("one", "two");
+
+    useList.getState().move(second.id, -1, 2);
+    useList.getState().undo();
+
+    expect(texts()).toEqual(["one", "two"]);
+  });
+
+  it("does nothing and records nothing at the edges", () => {
+    const [first, second] = seed("one", "two");
+
+    useList.getState().move(first.id, -1, 0);
+    useList.getState().move(second.id, 1, 3);
+    expect(texts()).toEqual(["one", "two"]);
+
+    useList.getState().undo();
+    expect(texts()).toEqual(["one", "two"]);
+  });
+});
+
+describe("day boundary", () => {
+  it("keeps the stacks across a same-day reload", () => {
+    const [item] = seed("");
+
+    useList.getState().setText(item.id, "kept", 0, 4);
+    useList.getState().loadDay(useList.getState().items, currentDay);
+    useList.getState().undo();
+
+    expect(texts()).toEqual([""]);
+  });
+
+  it("clears the stacks when the logical day changes", () => {
+    const [item] = seed("");
+
+    useList.getState().setText(item.id, "gone", 0, 4);
+    useList.getState().loadDay([], "another-day");
+    useList.getState().undo();
+
+    expect(texts()).toEqual([""]);
+  });
+
+  it("clears the stacks when the load has no day key", () => {
+    const [item] = seed("");
+
+    useList.getState().setText(item.id, "gone", 0, 4);
+    useList.getState().loadDay(useList.getState().items);
+    useList.getState().undo();
+
+    expect(texts()).toEqual(["gone"]);
   });
 });

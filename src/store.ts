@@ -17,24 +17,81 @@ export type Item = {
 /** A pending caret placement; the focused Item picks it up and clears it. */
 export type FocusRequest = { id: string; offset: number } | null;
 
-const now = () => new Date().toISOString();
+/** One undo step: the list and the Caret as they were before the change. */
+type Snapshot = { items: Item[]; focus: FocusRequest };
+
+const now = () => Date.now();
+const stamp = () => new Date(now()).toISOString();
+
+/** A pause longer than this starts a new typing step. */
+const CHUNK_MS = 500;
+/** The oldest step is dropped beyond this, so memory stays small without a notice. */
+const CAPACITY = 100;
+
+const undoStack: Snapshot[] = [];
+const redoStack: Snapshot[] = [];
+/** When the open typing burst last grew; 0 means no burst is open. */
+let chunkAt = 0;
+/** The logical day the stacks belong to; a different day starts a clean history. */
+let loadedDay: string | undefined;
+/** The Caret the last change left behind; the redo step restores it. */
+let liveCaret: FocusRequest = null;
 
 function makeItem(text = ""): Item {
-  const at = now();
+  const at = stamp();
   return { id: crypto.randomUUID(), text, done: false, priority: 0, createdAt: at, updatedAt: at };
+}
+
+function pushStep(stack: Snapshot[], step: Snapshot) {
+  stack.push(step);
+  if (stack.length > CAPACITY) stack.shift();
+}
+
+function pushUndo(step: Snapshot) {
+  pushStep(undoStack, step);
+  redoStack.length = 0;
+}
+
+/** The first edit of a burst records; edits inside the pause join it. */
+function recordTyping(step: Snapshot) {
+  const at = now();
+  if (at - chunkAt > CHUNK_MS) pushUndo(step);
+  chunkAt = at;
+}
+
+/** A structural change is its own step and ends any burst. */
+function recordOnce(step: Snapshot) {
+  pushUndo(step);
+  chunkAt = 0;
+}
+
+/** The Caret's Item, or the end of the last Item when that Item is gone. */
+function caretFor(step: Snapshot): FocusRequest {
+  const last = step.items[step.items.length - 1];
+  const focus = step.focus;
+  if (focus) {
+    const item = step.items.find((entry) => entry.id === focus.id);
+    if (item) return { id: item.id, offset: Math.min(focus.offset, item.text.length) };
+  }
+  return { id: last.id, offset: last.text.length };
 }
 
 type List = {
   items: Item[];
   focus: FocusRequest;
-  setText: (id: string, text: string) => void;
+  /** True when the list must place itself without motion: undo, redo, a new row. */
+  instant: boolean;
+  setText: (id: string, text: string, caret: number, caretAfter: number) => void;
   insertText: (id: string, text: string, start: number, end: number) => void;
   split: (id: string, caret: number) => void;
   mergeIntoPrevious: (id: string) => void;
-  remove: (id: string) => void;
+  remove: (id: string, caret?: number) => void;
   paste: (id: string, pasted: string, start: number, end: number) => void;
-  toggle: (id: string) => void;
-  loadDay: (items: Item[]) => void;
+  toggle: (id: string, caret?: number) => void;
+  move: (id: string, direction: -1 | 1, caret: number) => void;
+  undo: () => void;
+  redo: () => void;
+  loadDay: (items: Item[], day?: string) => void;
   focusItem: (id: string, offset: number) => void;
   clearFocus: () => void;
   resetOnShow: () => void;
@@ -44,39 +101,57 @@ type List = {
 export const useList = create<List>((set) => ({
   items: [makeItem()],
   focus: null,
+  instant: false,
 
-  setText: (id, text) =>
-    set((state) => ({
-      items: state.items.map((item) =>
-        item.id === id ? { ...item, text, updatedAt: now() } : item,
-      ),
-    })),
+  setText: (id, text, caret, caretAfter) =>
+    set((state) => {
+      const item = state.items.find((entry) => entry.id === id);
+      if (!item || item.text === text) return {};
+      recordTyping({ items: state.items, focus: { id, offset: caret } });
+      liveCaret = { id, offset: caretAfter };
+      return {
+        items: state.items.map((entry) =>
+          entry.id === id ? { ...entry, text, updatedAt: stamp() } : entry,
+        ),
+        instant: false,
+      };
+    }),
 
   insertText: (id, text, start, end) =>
-    set((state) => ({
-      items: state.items.map((item) =>
-        item.id === id
-          ? {
-              ...item,
-              text: item.text.slice(0, start) + text + item.text.slice(end),
-              updatedAt: now(),
-            }
-          : item,
-      ),
-      focus: { id, offset: start + text.length },
-    })),
+    set((state) => {
+      if (!state.items.some((item) => item.id === id)) return {};
+      recordTyping({ items: state.items, focus: { id, offset: start } });
+      const focus = { id, offset: start + text.length };
+      liveCaret = focus;
+      return {
+        items: state.items.map((item) =>
+          item.id === id
+            ? {
+                ...item,
+                text: item.text.slice(0, start) + text + item.text.slice(end),
+                updatedAt: stamp(),
+              }
+            : item,
+        ),
+        focus,
+        instant: false,
+      };
+    }),
 
   split: (id, caret) =>
     set((state) => {
       const index = state.items.findIndex((item) => item.id === id);
       if (index === -1) return {};
 
+      recordOnce({ items: state.items, focus: { id, offset: caret } });
       const { before, after } = splitAt(state.items[index].text, caret);
       const created = makeItem(after);
       const items = [...state.items];
-      items[index] = { ...items[index], text: before, updatedAt: now() };
+      items[index] = { ...items[index], text: before, updatedAt: stamp() };
       items.splice(index + 1, 0, created);
-      return { items, focus: { id: created.id, offset: 0 } };
+      const focus = { id: created.id, offset: 0 };
+      liveCaret = focus;
+      return { items, focus, instant: true };
     }),
 
   mergeIntoPrevious: (id) =>
@@ -84,25 +159,31 @@ export const useList = create<List>((set) => ({
       const index = state.items.findIndex((item) => item.id === id);
       if (index <= 0) return {};
 
+      recordOnce({ items: state.items, focus: { id, offset: 0 } });
       const previous = state.items[index - 1];
       const merged = {
         ...previous,
         text: mergeText(previous.text, state.items[index].text),
-        updatedAt: now(),
+        updatedAt: stamp(),
       };
       const items = [...state.items];
       items.splice(index - 1, 2, merged);
-      return { items, focus: { id: previous.id, offset: previous.text.length } };
+      const focus = { id: previous.id, offset: previous.text.length };
+      liveCaret = focus;
+      return { items, focus, instant: false };
     }),
 
-  remove: (id) =>
+  remove: (id, caret) =>
     set((state) => {
       const index = state.items.findIndex((item) => item.id === id);
       if (index === -1 || state.items.length === 1) return {};
 
+      recordOnce({ items: state.items, focus: { id, offset: caret ?? 0 } });
       const items = state.items.filter((item) => item.id !== id);
       const target = index > 0 ? items[index - 1] : items[0];
-      return { items, focus: { id: target.id, offset: index > 0 ? target.text.length : 0 } };
+      const focus = { id: target.id, offset: index > 0 ? target.text.length : 0 };
+      liveCaret = focus;
+      return { items, focus, instant: false };
     }),
 
   paste: (id, pasted, start, end) =>
@@ -110,43 +191,107 @@ export const useList = create<List>((set) => ({
       const index = state.items.findIndex((item) => item.id === id);
       if (index === -1) return {};
 
+      recordOnce({ items: state.items, focus: { id, offset: start } });
       const item = state.items[index];
       const after = item.text.slice(end);
       const lines = pasteToItems(pasted, item.text.slice(0, start), after);
       const created = lines.slice(1).map((line) => makeItem(line));
       const items = [...state.items];
-      items[index] = { ...item, text: lines[0], updatedAt: now() };
+      items[index] = { ...item, text: lines[0], updatedAt: stamp() };
       items.splice(index + 1, 0, ...created);
 
       const last = created.length > 0 ? created[created.length - 1] : items[index];
-      return { items, focus: { id: last.id, offset: last.text.length - after.length } };
+      const focus = { id: last.id, offset: last.text.length - after.length };
+      liveCaret = focus;
+      return { items, focus, instant: true };
     }),
 
-  toggle: (id) =>
-    set((state) => ({
-      items: state.items.map((item) =>
-        item.id === id && item.text.trim() !== ""
-          ? { ...item, done: !item.done, updatedAt: now() }
-          : item,
-      ),
-    })),
+  toggle: (id, caret) =>
+    set((state) => {
+      const item = state.items.find((entry) => entry.id === id);
+      if (!item || item.text.trim() === "") return {};
 
-  focusItem: (id, offset) => set({ focus: { id, offset } }),
+      recordOnce({
+        items: state.items,
+        focus: caret !== undefined ? { id, offset: caret } : state.focus,
+      });
+      if (caret !== undefined) liveCaret = { id, offset: caret };
+      return {
+        items: state.items.map((entry) =>
+          entry.id === id ? { ...entry, done: !entry.done, updatedAt: stamp() } : entry,
+        ),
+        instant: false,
+      };
+    }),
+
+  move: (id, direction, caret) =>
+    set((state) => {
+      const index = state.items.findIndex((item) => item.id === id);
+      const target = index + direction;
+      if (index === -1 || target < 0 || target >= state.items.length) return {};
+
+      recordOnce({ items: state.items, focus: { id, offset: caret } });
+      const items = [...state.items];
+      [items[index], items[target]] = [items[target], items[index]];
+      const focus = { id, offset: caret };
+      liveCaret = focus;
+      return { items, focus, instant: false };
+    }),
+
+  undo: () =>
+    set((state) => {
+      const step = undoStack.pop();
+      if (!step) return {};
+      redoStack.push({ items: state.items, focus: liveCaret ?? state.focus });
+      const focus = caretFor(step);
+      chunkAt = 0;
+      liveCaret = focus;
+      return { items: step.items, focus, instant: true };
+    }),
+
+  redo: () =>
+    set((state) => {
+      const step = redoStack.pop();
+      if (!step) return {};
+      pushStep(undoStack, { items: state.items, focus: liveCaret ?? state.focus });
+      const focus = caretFor(step);
+      chunkAt = 0;
+      liveCaret = focus;
+      return { items: step.items, focus, instant: true };
+    }),
+
+  focusItem: (id, offset) => {
+    liveCaret = { id, offset };
+    set({ focus: liveCaret });
+  },
 
   // A loaded day drops blank Items; one left with no visible text opens as the empty state.
-  loadDay: (items) => {
+  // A different logical day starts clean; a same-day reload keeps the undo stacks. With no
+  // day key the load cannot be trusted as the same day, so the stacks clear too.
+  loadDay: (items, day) => {
+    if (day === undefined || day !== loadedDay) {
+      undoStack.length = 0;
+      redoStack.length = 0;
+      chunkAt = 0;
+      liveCaret = null;
+      loadedDay = day;
+    }
     const filled = items.filter((item) => item.text.trim() !== "");
-    set({ items: filled.length > 0 ? filled : [makeItem()], focus: null });
+    set({ items: filled.length > 0 ? filled : [makeItem()], focus: null, instant: false });
   },
 
   clearFocus: () => set({ focus: null }),
 
   // An empty list opens with the caret in its only Item; a list with Items opens with none.
+  // A show follows a hide, and hiding ends a typing burst.
   resetOnShow: () =>
-    set((state) => ({
-      focus:
+    set((state) => {
+      chunkAt = 0;
+      const focus =
         state.items.length === 1 && state.items[0].text === ""
           ? { id: state.items[0].id, offset: 0 }
-          : null,
-    })),
+          : null;
+      liveCaret = focus;
+      return { focus };
+    }),
 }));

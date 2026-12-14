@@ -1,25 +1,30 @@
 import { invoke } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
-import { motion, useReducedMotion } from "motion/react";
+import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { useEffect, useRef, useState } from "react";
 import { parseDay } from "./bridge";
 import { caretLine } from "./caret";
 import { matchesBinding } from "./keybindings";
+import { EASE, LIST_EXIT, LIST_MOVE } from "./motion";
 import { type Item, useList } from "./store";
 
-const EASE: [number, number, number, number] = [0.22, 1, 0.36, 1];
 const DEFAULT_CHECK_BINDING = "Ctrl+.";
+const DEFAULT_MOVE_UP = "Alt+Up";
+const DEFAULT_MOVE_DOWN = "Alt+Down";
 
-type Keybindings = { toggle_done: string };
+type Keybindings = { toggle_done: string; move_up: string; move_down: string };
 type Ui = { spellcheck: boolean };
 
 export default function App() {
   const reduce = useReducedMotion();
   const items = useList((state) => state.items);
+  const instant = useList((state) => state.instant);
   const [showId, setShowId] = useState(0);
   const [hydrated, setHydrated] = useState(false);
   const [scrolling, setScrolling] = useState(false);
   const [checkBinding, setCheckBinding] = useState(DEFAULT_CHECK_BINDING);
+  const [moveUp, setMoveUp] = useState(DEFAULT_MOVE_UP);
+  const [moveDown, setMoveDown] = useState(DEFAULT_MOVE_DOWN);
   const [spellcheck, setSpellcheck] = useState(false);
   const scrollRef = useRef<HTMLElement>(null);
   const thumbRef = useRef<HTMLDivElement>(null);
@@ -47,7 +52,11 @@ export default function App() {
   // Rust owns the config; this reads the screen settings once, like the rest of it.
   useEffect(() => {
     invoke<Keybindings>("get_keybindings")
-      .then((keys) => setCheckBinding(keys.toggle_done))
+      .then((keys) => {
+        setCheckBinding(keys.toggle_done);
+        setMoveUp(keys.move_up);
+        setMoveDown(keys.move_down);
+      })
       .catch(() => {});
     invoke<Ui>("get_ui")
       .then((ui) => setSpellcheck(ui.spellcheck))
@@ -78,7 +87,7 @@ export default function App() {
           if (!alive) return;
           // A load is not an edit, so the save subscription below ignores it.
           swapping.current = true;
-          useList.getState().loadDay(day ? day.items : []);
+          useList.getState().loadDay(day ? day.items : [], day?.day);
           swapping.current = false;
           useList.getState().resetOnShow();
           setHydrated(true);
@@ -114,10 +123,21 @@ export default function App() {
     [],
   );
 
-  // Escape hides, Ctrl+Q quits, and a keystroke with no caret starts editing the last Item.
+  // Undo, redo, Escape, Ctrl+Q, and a keystroke with no caret starts editing the last Item.
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
       if (event.isComposing) return;
+      // Undo and redo are fixed, and work with or without a caret (PRD §5.1).
+      if (matchesBinding(event, "Ctrl+Z")) {
+        event.preventDefault();
+        useList.getState().undo();
+        return;
+      }
+      if (matchesBinding(event, "Ctrl+Shift+Z") || matchesBinding(event, "Ctrl+Y")) {
+        event.preventDefault();
+        useList.getState().redo();
+        return;
+      }
       if (event.ctrlKey && event.key.toLowerCase() === "q") {
         event.preventDefault();
         invoke("quit");
@@ -183,10 +203,22 @@ export default function App() {
       >
         <h1 className="dot-heading">Today</h1>
         <div className="dot-list">
-          {hydrated &&
-            items.map((item) => (
-              <Row key={item.id} item={item} checkBinding={checkBinding} spellcheck={spellcheck} />
-            ))}
+          {hydrated && (
+            <AnimatePresence mode="popLayout" initial={false} custom={instant || reduce === true}>
+              {items.map((item) => (
+                <Row
+                  key={item.id}
+                  item={item}
+                  checkBinding={checkBinding}
+                  moveUp={moveUp}
+                  moveDown={moveDown}
+                  spellcheck={spellcheck}
+                  reduce={reduce}
+                  instant={instant}
+                />
+              ))}
+            </AnimatePresence>
+          )}
         </div>
       </motion.main>
       <motion.div
@@ -202,13 +234,22 @@ export default function App() {
 function Row({
   item,
   checkBinding,
+  moveUp,
+  moveDown,
   spellcheck,
+  reduce,
+  instant,
 }: {
   item: Item;
   checkBinding: string;
+  moveUp: string;
+  moveDown: string;
   spellcheck: boolean;
+  reduce: boolean | null;
+  instant: boolean;
 }) {
   const ref = useRef<HTMLTextAreaElement>(null);
+  const caret = useRef(0);
   const focus = useList((state) => state.focus);
 
   // The store asks for a caret; this puts it there, scrolls it into view and clears the ask.
@@ -240,7 +281,7 @@ function Row({
       el.selectionStart === 0
     ) {
       event.preventDefault();
-      if (item.text === "") list.remove(item.id);
+      if (item.text === "") list.remove(item.id, el.selectionStart);
       else list.mergeIntoPrevious(item.id);
       return;
     }
@@ -268,13 +309,19 @@ function Row({
 
     if (matchesBinding(event.nativeEvent, checkBinding)) {
       event.preventDefault();
-      list.toggle(item.id);
+      list.toggle(item.id, el.selectionStart);
       return;
     }
 
-    // Undo arrives in Phase 6; native textarea undo would fight the store (ADR 0002).
-    if ((event.ctrlKey || event.metaKey) && ["z", "y"].includes(event.key.toLowerCase())) {
+    if (matchesBinding(event.nativeEvent, moveUp)) {
       event.preventDefault();
+      list.move(item.id, -1, el.selectionStart);
+      return;
+    }
+    if (matchesBinding(event.nativeEvent, moveDown)) {
+      event.preventDefault();
+      list.move(item.id, 1, el.selectionStart);
+      return;
     }
   };
 
@@ -287,7 +334,15 @@ function Row({
   };
 
   return (
-    <div className="dot-item" data-checked={item.done}>
+    <motion.div
+      layout={reduce ? false : "position"}
+      initial={false}
+      variants={LIST_EXIT}
+      exit="exit"
+      transition={{ layout: { duration: reduce || instant ? 0 : LIST_MOVE, ease: EASE } }}
+      className="dot-item"
+      data-checked={item.done}
+    >
       {/* biome-ignore lint/a11y/useSemanticElements: the box holds the design's SVG check mark; role + aria-checked keep it a checkbox */}
       <button
         type="button"
@@ -296,7 +351,7 @@ function Row({
         aria-label={item.done ? "Uncheck item" : "Check item"}
         tabIndex={-1}
         className="dot-check"
-        onClick={() => useList.getState().toggle(item.id)}
+        onClick={() => useList.getState().toggle(item.id, ref.current?.selectionStart)}
       >
         <CheckMark />
       </button>
@@ -307,11 +362,18 @@ function Row({
         spellCheck={spellcheck}
         aria-label={item.done ? "Completed item text" : "Item text"}
         value={item.text}
-        onChange={(event) => useList.getState().setText(item.id, event.target.value)}
+        onBeforeInput={(event) => {
+          caret.current = event.currentTarget.selectionStart;
+        }}
+        onChange={(event) =>
+          useList
+            .getState()
+            .setText(item.id, event.target.value, caret.current, event.target.selectionStart)
+        }
         onKeyDown={onKeyDown}
         onPaste={onPaste}
       />
-    </div>
+    </motion.div>
   );
 }
 

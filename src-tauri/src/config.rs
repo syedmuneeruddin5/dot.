@@ -86,12 +86,16 @@ impl Default for Shortcut {
 #[serde(default)]
 pub struct Keybindings {
     pub toggle_done: String,
+    pub move_up: String,
+    pub move_down: String,
 }
 
 impl Default for Keybindings {
     fn default() -> Self {
         Self {
             toggle_done: "Ctrl+.".into(),
+            move_up: "Alt+Up".into(),
+            move_down: "Alt+Down".into(),
         }
     }
 }
@@ -264,12 +268,28 @@ fn validate(config: &mut Config, notes: &mut Vec<String>) {
         }
     }
 
-    if config.keybindings.toggle_done.trim().is_empty() {
-        notes.push(format!(
-            "keybindings.toggle_done is empty; using {}",
-            Keybindings::default().toggle_done
-        ));
-        config.keybindings.toggle_done = Keybindings::default().toggle_done;
+    let bindings = Keybindings::default();
+    for (name, value, fallback) in [
+        (
+            "toggle_done",
+            &mut config.keybindings.toggle_done,
+            &bindings.toggle_done,
+        ),
+        (
+            "move_up",
+            &mut config.keybindings.move_up,
+            &bindings.move_up,
+        ),
+        (
+            "move_down",
+            &mut config.keybindings.move_down,
+            &bindings.move_down,
+        ),
+    ] {
+        if value.trim().is_empty() {
+            notes.push(format!("keybindings.{name} is empty; using {fallback}"));
+            *value = fallback.clone();
+        }
     }
 
     if Mode::parse(&config.behavior.run_mode).is_none() {
@@ -357,6 +377,20 @@ mod tests {
 
         assert_eq!(config.keybindings.toggle_done, "Ctrl+.");
         assert_eq!(notes.len(), 1);
+    }
+
+    #[test]
+    fn empty_move_bindings_fall_back() {
+        let mut config = Config::default();
+        config.keybindings.move_up = "".into();
+        config.keybindings.move_down = " ".into();
+        let mut notes = Vec::new();
+
+        validate(&mut config, &mut notes);
+
+        assert_eq!(config.keybindings.move_up, "Alt+Up");
+        assert_eq!(config.keybindings.move_down, "Alt+Down");
+        assert_eq!(notes.len(), 2);
     }
 
     #[test]

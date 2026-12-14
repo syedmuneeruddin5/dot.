@@ -48,4 +48,13 @@ describe("matchesBinding", () => {
   it("compares letters case-insensitively", () => {
     expect(matchesBinding(key({ key: "Z", ctrlKey: true }), "Ctrl+z")).toBe(true);
   });
+
+  it("matches the fixed undo and redo keys", () => {
+    expect(matchesBinding(key({ key: "z", ctrlKey: true }), "Ctrl+Z")).toBe(true);
+    expect(matchesBinding(key({ key: "z", ctrlKey: true, shiftKey: true }), "Ctrl+Z")).toBe(false);
+    expect(matchesBinding(key({ key: "Z", ctrlKey: true, shiftKey: true }), "Ctrl+Shift+Z")).toBe(
+      true,
+    );
+    expect(matchesBinding(key({ key: "y", ctrlKey: true }), "Ctrl+Y")).toBe(true);
+  });
 });

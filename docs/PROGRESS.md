@@ -12,7 +12,7 @@ The current phase and the questions still waiting on the owner. Update both in t
 | 3 — Design direction and visual shell | done, signed off 2026-11-29 | `phase(3): design direction and the visual shell` | `DESIGN.md` created; Quiet direction, Instrument Sans items, Instrument Serif heading; static shell only |
 | 4 — Editing engine | done, signed off 2026-12-01 | `phase(4): editing engine in memory` | in-memory only; no undo until Phase 6; check key from `[keybindings] toggle_done`; sign-off review fixes in `fix(4)` |
 | 5 — Persistence and logical days | done, signed off 2026-12-14 | `phase(5): persistence and logical days` | day files per logical day; corrupt files kept aside; 30-day prune; dev `days/` at the repo root |
-| 6 — Undo, redo and move | not started | — | v0.1 milestone |
+| 6 — Undo, redo and move | done, pending sign-off | `phase(6): undo, redo and move` | app-level undo with 500 ms typing chunks and 100 steps; configurable move keys; fade, glide and reduced-motion snap |
 | 7 — Acrylic background | not started | — | |
 | 8 — Priority and ordering | not started | — | one ordering implementation: priority groups, checked items sinking within their group |
 | 9 — History | not started | — | |
@@ -64,6 +64,16 @@ One fix after sign-off (`fix(5)`): a loaded day drops every Item whose text has 
 Known shortcut: saves have no `fsync`, so an app kill cannot lose a save but a power cut can. The `shortcut:` comment at the write site names that limit.
 
 Signed off by the owner on 2026-12-14.
+
+## Phase 6 outcome
+
+Built: app-level undo and redo in `src/store.ts` — one recorder before every change, typing grouped by a 500 ms pause, structural actions as their own step, a 100-step cap, the Caret stored in each snapshot (a delete restores it at the offset it had), and both stacks cleared when the logical day changes or a load arrives with no day key; fixed `Ctrl+Z`, `Ctrl+Shift+Z` and `Ctrl+Y` handled at the window with or without a caret; `Alt+Up`/`Alt+Down` move from `[keybindings] move_up`/`move_down`; the list glides to a move and a removed row fades while its neighbours close the gap, while a new row appears at once and undo/redo snap; reduced motion turns the fade and glide off. Motion values live in `src/motion.ts`; the checkbox transition is unchanged.
+
+Verified: `pnpm test` (62), `pnpm lint`, `pnpm exec tsc --noEmit`, `pnpm build`, `cargo test` (46), `cargo fmt --check`.
+
+Not verified here: the fade, the glide and the reduced-motion snap by eye, and the React key wiring in the real window. Owner checks from the spec: undo across a delete, a split, a paste and a check; redo after each; typing chunk boundaries by pause and by `Enter`; hide and reopen, then undo; `Alt+Up` and `Alt+Down` at both edges and on a checked Item; the fade while typing; the glide while holding the key; reduced motion; and whether `Alt+Up` reaches the page in the packaged window.
+
+Proposed doc edits, waiting on the owner's yes: PRD §9 Phase 6 changes "animations for add, remove and move" to "remove and move"; PRD §6.7 gains the 500 ms chunk, the Caret rule, the 100-step cap and the same-day rule; `DESIGN.md` gains a List group in the motion table (remove 100 ms, move 140 ms, the open's curve).
 
 ## Open questions
 
