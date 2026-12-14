@@ -58,6 +58,13 @@ How: Zustand list state, one auto-growing textarea per item, custom caret and ke
 - pnpm only, never npm or yarn.
 - Logging is verified on a release build with `--debug`, not only in dev. A release build is `pnpm tauri build`; a bare `cargo build --release` is still a dev build and loads `localhost:1420`.
 
+## How to talk to me
+- Use plain English, in the style of ASD-STE100 Simplified Technical English.
+- Lead with the answer or result, then the reason.
+- Use clear headings.
+- Use everyday words. No metaphors, buzzwords or made-up labels. Keep real technical names (files, functions, errors) exact.
+- Assume I have not followed your work. Explain a term the first time you use it.
+
 ## Motion
 
 Every animation uses Motion. Values come from `DESIGN.md`, never from a component. Craft follows the `emil-design-eng` skill. Motion stays quick and purposeful, and never blocks typing or delays a hide.
