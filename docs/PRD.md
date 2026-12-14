@@ -189,7 +189,7 @@ Cloud sync, accounts, mobile, sub-tasks or nesting, due dates, reminders, notifi
 
 Array order is the manual order. `priority` is 0 (none) to 3 and exists from v1 so Phase 8 needs no migration.
 
-**6.7 Undo** Native textarea undo cannot span items. Implement one app-level history of list snapshots covering edits, splits, merges, deletes, checks and moves. Typing is grouped into chunks (pause or boundary based). Undo history clears when the day changes.
+**6.7 Undo** Native textarea undo cannot span items. Implement one app-level history of list snapshots covering edits, splits, merges, deletes, checks and moves. A snapshot holds the Items and the Caret, and undo restores both; if the Caret's Item is gone, the Caret goes to the end of the last Item. Typing is grouped into one step until a 500 ms pause or a structural change. The newest 100 steps are kept and the oldest is dropped. A new change clears redo. The history survives a hide and a reopen on the same logical day, and clears when the logical day changes or a load arrives with no day key. Undo and redo are fixed keys (§5.1).
 
 **6.8 Config file** (`%APPDATA%\dot\config.toml` for a release build; a dev build reads `config.toml` at the repo root so it is edited beside the code. Created with commented defaults if missing, read at startup; restart to apply during development)
 
@@ -282,7 +282,7 @@ Each phase ends with an owner checkpoint. Do not continue until approved.
 
 ### Phase 6 — Undo, redo and move
 
-**Goal:** safe, fluid editing. Finishes v0.1. **Build:** app-level undo/redo (§6.7); `Alt+Up/Down` item move; animations for add, remove and move; edge-case pass on focus and caret. **Owner checks:** undo across deletes and splits; moving items; animation polish. **v0.1 milestone: daily-usable.**
+**Goal:** safe, fluid editing. Finishes v0.1. **Build:** app-level undo/redo (§6.7); `Alt+Up/Down` item move; animations for remove and move; edge-case pass on focus and caret. **Owner checks:** undo across deletes and splits; moving items; animation polish. **v0.1 milestone: daily-usable.**
 
 ### Phase 7 — Acrylic background
 

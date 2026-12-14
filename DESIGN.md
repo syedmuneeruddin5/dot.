@@ -75,4 +75,8 @@ Every animation uses Motion, and reduced motion is respected.
 | Open | opacity 0 → 1 and y 6px → 0, 160ms, `cubic-bezier(0.22, 1, 0.36, 1)` |
 | Hide | instant, no fade |
 | Checkbox | border-colour and background-colour, 120ms ease |
+| List / remove | the row fades to 0 over 100ms while the gap closes over 140ms, `cubic-bezier(0.22, 1, 0.36, 1)` |
+| List / move | the row glides to its new slot over 140ms, `cubic-bezier(0.22, 1, 0.36, 1)`; no scale, lift or fade |
+| List / add | instant, no fade and no glide |
+| List / undo, redo and reduced motion | instant, no fade and no glide |
 | Scrollbar | fade 200ms ease-out, hides 700ms after the list stops moving |

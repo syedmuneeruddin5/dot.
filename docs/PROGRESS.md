@@ -12,7 +12,7 @@ The current phase and the questions still waiting on the owner. Update both in t
 | 3 — Design direction and visual shell | done, signed off 2026-11-29 | `phase(3): design direction and the visual shell` | `DESIGN.md` created; Quiet direction, Instrument Sans items, Instrument Serif heading; static shell only |
 | 4 — Editing engine | done, signed off 2026-12-01 | `phase(4): editing engine in memory` | in-memory only; no undo until Phase 6; check key from `[keybindings] toggle_done`; sign-off review fixes in `fix(4)` |
 | 5 — Persistence and logical days | done, signed off 2026-12-14 | `phase(5): persistence and logical days` | day files per logical day; corrupt files kept aside; 30-day prune; dev `days/` at the repo root |
-| 6 — Undo, redo and move | done, pending sign-off | `phase(6): undo, redo and move` | app-level undo with 500 ms typing chunks and 100 steps; configurable move keys; fade, glide and reduced-motion snap |
+| 6 — Undo, redo and move | done, signed off 2026-12-14 | `phase(6): undo, redo and move` | app-level undo with 500 ms typing chunks and 100 steps; configurable move keys; fade, glide and reduced-motion snap |
 | 7 — Acrylic background | not started | — | |
 | 8 — Priority and ordering | not started | — | one ordering implementation: priority groups, checked items sinking within their group |
 | 9 — History | not started | — | |
@@ -73,7 +73,9 @@ Verified: `pnpm test` (62), `pnpm lint`, `pnpm exec tsc --noEmit`, `pnpm build`,
 
 Not verified here: the fade, the glide and the reduced-motion snap by eye, and the React key wiring in the real window. Owner checks from the spec: undo across a delete, a split, a paste and a check; redo after each; typing chunk boundaries by pause and by `Enter`; hide and reopen, then undo; `Alt+Up` and `Alt+Down` at both edges and on a checked Item; the fade while typing; the glide while holding the key; reduced motion; and whether `Alt+Up` reaches the page in the packaged window.
 
-Proposed doc edits, waiting on the owner's yes: PRD §9 Phase 6 changes "animations for add, remove and move" to "remove and move"; PRD §6.7 gains the 500 ms chunk, the Caret rule, the 100-step cap and the same-day rule; `DESIGN.md` gains a List group in the motion table (remove 100 ms, move 140 ms, the open's curve).
+At sign-off the owner closed the doc gaps: PRD §9 Phase 6 now says "remove and move"; PRD §6.7 records the 500 ms chunk, the Caret in each snapshot, the 100-step cap, the same-day rule and the clear when a load has no day key; `DESIGN.md` gains the List motion rows (remove 100 ms and 140 ms gap close, move 140 ms, add instant, undo, redo and reduced motion instant).
+
+Signed off by the owner on 2026-12-14.
 
 ## Open questions
 
