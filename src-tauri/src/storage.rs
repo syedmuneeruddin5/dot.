@@ -1,6 +1,8 @@
 use chrono::{DateTime, NaiveDate, Utc};
 use serde::{Deserialize, Serialize};
+use std::collections::HashSet;
 use std::path::PathBuf;
+use std::sync::Mutex;
 
 /// One row of the list. Timestamps stay strings so a round trip is byte-identical.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
@@ -26,11 +28,17 @@ struct Day {
 /// Owns the days directory: one `<day>.json` per logical day.
 pub struct Storage {
     dir: PathBuf,
+    /// Days whose file could not be read and could not be moved aside. A save would destroy
+    /// the only copy, so this run never writes over them.
+    blocked: Mutex<HashSet<NaiveDate>>,
 }
 
 impl Storage {
     pub fn new(dir: PathBuf) -> Self {
-        Self { dir }
+        Self {
+            dir,
+            blocked: Mutex::new(HashSet::new()),
+        }
     }
 
     fn file(&self, day: NaiveDate) -> PathBuf {
@@ -44,7 +52,7 @@ impl Storage {
             Err(err) if err.kind() == std::io::ErrorKind::NotFound => return Vec::new(),
             Err(err) => {
                 log::warn!("could not read {}: {err}", path.display());
-                self.rename_aside(day, &path);
+                self.set_aside(day, &path);
                 return Vec::new();
             }
         };
@@ -52,24 +60,39 @@ impl Storage {
             Ok(items) => items,
             Err(reason) => {
                 log::warn!("{} is corrupt ({reason}); opening empty", path.display());
-                self.rename_aside(day, &path);
+                self.set_aside(day, &path);
                 Vec::new()
             }
         }
     }
 
-    /// Never delete: the bytes may be the only copy of the list.
-    fn rename_aside(&self, day: NaiveDate, path: &std::path::Path) {
-        let aside = self
-            .dir
-            .join(format!("{day}.json.corrupt-{}", Utc::now().timestamp()));
+    /// Never delete: the bytes may be the only copy of the list. When they cannot be moved
+    /// aside either, the day is blocked so a save cannot overwrite them.
+    fn set_aside(&self, day: NaiveDate, path: &std::path::Path) {
+        let aside = self.dir.join(format!(
+            "{day}.json.corrupt-{}",
+            Utc::now().timestamp_millis()
+        ));
         if let Err(err) = std::fs::rename(path, &aside) {
-            log::error!("could not move {} aside: {err}", path.display());
+            log::error!(
+                "could not move {} aside: {err}; this day will not be saved over",
+                path.display()
+            );
+            crate::lock(&self.blocked).insert(day);
         }
     }
 
     pub fn save(&self, day: NaiveDate, items: &[Item]) -> std::io::Result<()> {
         let path = self.file(day);
+        if crate::lock(&self.blocked).contains(&day) {
+            return Err(std::io::Error::other(format!(
+                "{day} could not be read, so it is not saved over"
+            )));
+        }
+        // A file that would not load back is worse than a failed save.
+        if let Some(reason) = items.iter().find_map(item_error) {
+            return Err(std::io::Error::other(reason));
+        }
         if !items.iter().any(|item| !item.text.trim().is_empty()) {
             return match std::fs::remove_file(&path) {
                 Err(err) if err.kind() != std::io::ErrorKind::NotFound => Err(err),
@@ -120,6 +143,20 @@ impl Storage {
     }
 }
 
+/// The per-Item rules shared by `parse` and `save`, so a save can never write a file that
+/// `load` would reject as corrupt.
+fn item_error(item: &Item) -> Option<String> {
+    if item.priority > 3 {
+        return Some(format!("priority {} is not 0..3", item.priority));
+    }
+    for stamp in [&item.created_at, &item.updated_at] {
+        if DateTime::parse_from_rfc3339(stamp).is_err() {
+            return Some(format!("{stamp:?} is not an RFC 3339 timestamp"));
+        }
+    }
+    None
+}
+
 fn parse(text: &str, day: NaiveDate) -> Result<Vec<Item>, String> {
     let file: Day = serde_json::from_str(text).map_err(|err| err.to_string())?;
     if file.schema_version != 1 {
@@ -131,15 +168,8 @@ fn parse(text: &str, day: NaiveDate) -> Result<Vec<Item>, String> {
     if file.items.is_empty() {
         return Err("items is empty".into());
     }
-    for item in &file.items {
-        if item.priority > 3 {
-            return Err(format!("priority {} is not 0..3", item.priority));
-        }
-        for stamp in [&item.created_at, &item.updated_at] {
-            if DateTime::parse_from_rfc3339(stamp).is_err() {
-                return Err(format!("{stamp:?} is not an RFC 3339 timestamp"));
-            }
-        }
+    if let Some(reason) = file.items.iter().find_map(item_error) {
+        return Err(reason);
     }
     Ok(file.items)
 }
@@ -323,6 +353,31 @@ mod tests {
                 .is_err()
         );
         assert_eq!(storage.load(day("2026-12-13")), original);
+    }
+
+    #[test]
+    fn an_item_that_would_not_load_back_is_not_written() {
+        let dir = tempfile::tempdir().expect("a scratch directory");
+        let storage = Storage::new(dir.path().to_path_buf());
+        let mut bad = item("a", "x");
+        bad.priority = 4;
+
+        assert!(storage.save(day("2026-12-13"), &[bad]).is_err());
+
+        assert!(!dir.path().join("2026-12-13.json").exists());
+    }
+
+    #[test]
+    fn a_day_that_could_not_be_moved_aside_is_never_saved_over() {
+        let dir = tempfile::tempdir().expect("a scratch directory");
+        let storage = Storage::new(dir.path().to_path_buf());
+        let day = day("2026-12-13");
+        // What a failed rename leaves behind: the bytes are still at the day path.
+        crate::lock(&storage.blocked).insert(day);
+
+        assert!(storage.save(day, &[item("a", "new")]).is_err());
+
+        assert!(!dir.path().join("2026-12-13.json").exists());
     }
 
     fn touch(dir: &std::path::Path, name: &str) {

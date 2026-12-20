@@ -6,6 +6,10 @@ describe("splitAt", () => {
     expect(splitAt("reply to Sarah", 6)).toEqual({ before: "reply ", after: "to Sarah" });
   });
 
+  it("removes selected text when splitting across a selection", () => {
+    expect(splitAt("hello world", 6, 11)).toEqual({ before: "hello ", after: "" });
+  });
+
   it("handles both ends and out-of-range carets", () => {
     expect(splitAt("abc", 0)).toEqual({ before: "", after: "abc" });
     expect(splitAt("abc", 3)).toEqual({ before: "abc", after: "" });

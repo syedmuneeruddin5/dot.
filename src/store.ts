@@ -83,7 +83,7 @@ type List = {
   instant: boolean;
   setText: (id: string, text: string, caret: number, caretAfter: number) => void;
   insertText: (id: string, text: string, start: number, end: number) => void;
-  split: (id: string, caret: number) => void;
+  split: (id: string, caret: number, end?: number) => void;
   mergeIntoPrevious: (id: string) => void;
   remove: (id: string, caret?: number) => void;
   paste: (id: string, pasted: string, start: number, end: number) => void;
@@ -93,6 +93,7 @@ type List = {
   redo: () => void;
   loadDay: (items: Item[], day?: string) => void;
   focusItem: (id: string, offset: number) => void;
+  noteCaret: (id: string, offset: number) => void;
   clearFocus: () => void;
   resetOnShow: () => void;
 };
@@ -138,13 +139,13 @@ export const useList = create<List>((set) => ({
       };
     }),
 
-  split: (id, caret) =>
+  split: (id, caret, end = caret) =>
     set((state) => {
       const index = state.items.findIndex((item) => item.id === id);
       if (index === -1) return {};
 
       recordOnce({ items: state.items, focus: { id, offset: caret } });
-      const { before, after } = splitAt(state.items[index].text, caret);
+      const { before, after } = splitAt(state.items[index].text, caret, end);
       const created = makeItem(after);
       const items = [...state.items];
       items[index] = { ...items[index], text: before, updatedAt: stamp() };
@@ -191,10 +192,12 @@ export const useList = create<List>((set) => ({
       const index = state.items.findIndex((item) => item.id === id);
       if (index === -1) return {};
 
-      recordOnce({ items: state.items, focus: { id, offset: start } });
       const item = state.items[index];
       const after = item.text.slice(end);
       const lines = pasteToItems(pasted, item.text.slice(0, start), after);
+      // Nothing changed, so no undo step and no cleared redo stack.
+      if (lines.length === 1 && lines[0] === item.text) return {};
+      recordOnce({ items: state.items, focus: { id, offset: start } });
       const created = lines.slice(1).map((line) => makeItem(line));
       const items = [...state.items];
       items[index] = { ...item, text: lines[0], updatedAt: stamp() };
@@ -213,7 +216,7 @@ export const useList = create<List>((set) => ({
 
       recordOnce({
         items: state.items,
-        focus: caret !== undefined ? { id, offset: caret } : state.focus,
+        focus: caret !== undefined ? { id, offset: caret } : (liveCaret ?? state.focus),
       });
       if (caret !== undefined) liveCaret = { id, offset: caret };
       return {
@@ -265,6 +268,10 @@ export const useList = create<List>((set) => ({
     set({ focus: liveCaret });
   },
 
+  noteCaret: (id, offset) => {
+    liveCaret = { id, offset };
+  },
+
   // A loaded day drops blank Items; one left with no visible text opens as the empty state.
   // A different logical day starts clean; a same-day reload keeps the undo stacks. With no
   // day key the load cannot be trusted as the same day, so the stacks clear too.
@@ -291,7 +298,8 @@ export const useList = create<List>((set) => ({
         state.items.length === 1 && state.items[0].text === ""
           ? { id: state.items[0].id, offset: 0 }
           : null;
-      liveCaret = focus;
+      // Keep the last caret across a same-day reopen, so redo still returns to it.
+      if (focus) liveCaret = focus;
       return { focus };
     }),
 }));

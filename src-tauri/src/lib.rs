@@ -339,6 +339,15 @@ fn show(app: &AppHandle) {
     {
         let _lifecycle = lock(&runtime.lifecycle);
 
+        // A second launch or tray Open on a visible window only returns focus; re-presenting
+        // would reload the day and clear the caret while the owner is typing.
+        if let Some(window) = app.get_webview_window("main")
+            && window.is_visible().unwrap_or(false)
+        {
+            let _ = window.set_focus();
+            return;
+        }
+
         // A window left open across the rollover keeps its list; only an open swaps days.
         roll_over(app);
         prune_days(app);

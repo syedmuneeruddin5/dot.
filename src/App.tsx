@@ -78,23 +78,29 @@ export default function App() {
         }),
       );
 
-    // Rust owns the day; this swaps in whatever it loaded, and a bad answer opens the empty state.
-    const hydrate = () =>
-      invoke("get_today")
+    // Rust owns the day; this swaps in whatever it loaded, and a bad answer opens the empty
+    // state. Nothing is saved while the answer is in flight: the store still holds the last
+    // list, and a save from that gap would land it on the day Rust has already swapped in.
+    // `epoch` drops an older answer when two shows overlap.
+    let epoch = 0;
+    const hydrate = () => {
+      const mine = ++epoch;
+      swapping.current = true;
+      return invoke("get_today")
         .then(parseDay)
         .catch((error) => {
           console.error("get_today failed", error);
           return null;
         })
         .then((day) => {
-          if (!alive) return;
+          if (!alive || mine !== epoch) return;
           // A load is not an edit, so the save subscription below ignores it.
-          swapping.current = true;
           useList.getState().loadDay(day ? day.items : [], day?.day);
           swapping.current = false;
           useList.getState().resetOnShow();
           setHydrated(true);
         });
+    };
 
     report();
     hydrate();
@@ -102,10 +108,8 @@ export default function App() {
       // A hidden window keeps its DOM focus; PRD §5.2 says an open list has no caret.
       if (document.activeElement instanceof HTMLElement) document.activeElement.blur();
       setShowId((n) => n + 1);
-      // Nothing from the last open may be painted or edited while the day is re-read; a save
-      // from that gap would land yesterday's Items on the day Rust has already swapped in.
+      // Nothing from the last open may be painted while the day is re-read.
       setHydrated(false);
-      swapping.current = true;
       report();
       hydrate();
     });
@@ -130,6 +134,18 @@ export default function App() {
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
       if (event.isComposing) return;
+      if (event.ctrlKey && event.key.toLowerCase() === "q") {
+        event.preventDefault();
+        invoke("quit");
+        return;
+      }
+      if (event.key === "Escape") {
+        event.preventDefault();
+        invoke("hide_window");
+        return;
+      }
+      // The day is still loading: an edit or undo would land on the old list and be lost.
+      if (swapping.current) return;
       // Undo and redo are fixed, and work with or without a caret (PRD §5.1).
       if (matchesBinding(event, "Ctrl+Z")) {
         event.preventDefault();
@@ -141,17 +157,14 @@ export default function App() {
         useList.getState().redo();
         return;
       }
-      if (event.ctrlKey && event.key.toLowerCase() === "q") {
-        event.preventDefault();
-        invoke("quit");
-        return;
-      }
-      if (event.key === "Escape") {
-        event.preventDefault();
-        invoke("hide_window");
-        return;
-      }
       if (document.activeElement instanceof HTMLTextAreaElement) return;
+      // The checkbox is a button: Space and Enter activate it, so they must not start editing.
+      if (
+        document.activeElement instanceof HTMLButtonElement &&
+        (event.key === " " || event.key === "Enter")
+      ) {
+        return;
+      }
 
       const list = useList.getState();
       const last = list.items[list.items.length - 1];
@@ -174,6 +187,10 @@ export default function App() {
   // With no caret, a paste appends to the last Item, the same rule as typing (PRD §5.1).
   useEffect(() => {
     const onPaste = (event: ClipboardEvent) => {
+      if (swapping.current) {
+        event.preventDefault();
+        return;
+      }
       if (document.activeElement instanceof HTMLTextAreaElement) return;
       const pasted = event.clipboardData?.getData("text/plain");
       if (!pasted) return;
@@ -310,7 +327,7 @@ function Row({
     } else {
       lastClick.current = -Infinity;
     }
-    useList.getState().toggle(item.id, el?.selectionStart);
+    useList.getState().toggle(item.id);
   };
 
   const onRowPointerMove = (event: React.PointerEvent<HTMLDivElement>) => {
@@ -327,7 +344,7 @@ function Row({
     if (event.key === "Enter") {
       event.preventDefault();
       if (event.shiftKey) list.insertText(item.id, "\n", el.selectionStart, el.selectionEnd);
-      else list.split(item.id, el.selectionStart);
+      else list.split(item.id, el.selectionStart, el.selectionEnd);
       return;
     }
 
@@ -337,7 +354,7 @@ function Row({
       el.selectionStart === 0
     ) {
       event.preventDefault();
-      if (item.text === "") list.remove(item.id, el.selectionStart);
+      if (item.text.trim() === "") list.remove(item.id, el.selectionStart);
       else list.mergeIntoPrevious(item.id);
       return;
     }
@@ -412,7 +429,7 @@ function Row({
         className="dot-check"
         onClick={() => {
           lastClick.current = -Infinity;
-          useList.getState().toggle(item.id, ref.current?.selectionStart);
+          useList.getState().toggle(item.id);
         }}
       >
         <CheckMark />
@@ -433,6 +450,9 @@ function Row({
             .setText(item.id, event.target.value, caret.current, event.target.selectionStart)
         }
         onKeyDown={onKeyDown}
+        onSelect={(event) =>
+          useList.getState().noteCaret(item.id, event.currentTarget.selectionStart)
+        }
         onPaste={onPaste}
       />
     </motion.div>

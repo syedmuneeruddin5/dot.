@@ -47,6 +47,16 @@ describe("split", () => {
     expect(state.focus).toEqual({ id: state.items[1].id, offset: 0 });
   });
 
+  it("removes the selected text when Enter splits across a selection", () => {
+    const [item] = seed("hello world");
+
+    useList.getState().split(item.id, 6, 11);
+
+    const state = useList.getState();
+    expect(texts()).toEqual(["hello ", ""]);
+    expect(state.focus).toEqual({ id: state.items[1].id, offset: 0 });
+  });
+
   it("ignores an unknown id", () => {
     seed("one");
 
@@ -122,6 +132,17 @@ describe("paste", () => {
     expect(texts()).toEqual(["aone", "twob"]);
     const state = useList.getState();
     expect(state.focus).toEqual({ id: state.items[1].id, offset: 3 });
+  });
+
+  it("ignores a paste that changes nothing and keeps the redo stack", () => {
+    const [item] = seed("a");
+    useList.getState().setText(item.id, "ab", 1, 2);
+    useList.getState().undo();
+
+    useList.getState().paste(item.id, "\n", 1, 1);
+    useList.getState().redo();
+
+    expect(texts()).toEqual(["ab"]);
   });
 });
 
@@ -347,6 +368,39 @@ describe("undo and redo", () => {
 
     expect(useList.getState().items[0].done).toBe(false);
     expect(useList.getState().focus).toEqual({ id: item.id, offset: 4 });
+  });
+
+  it("keeps the caret in another Item when toggling", () => {
+    const [first, second] = seed("one", "two");
+    useList.getState().noteCaret(first.id, 1);
+
+    useList.getState().toggle(second.id);
+    useList.getState().undo();
+
+    expect(useList.getState().focus).toEqual({ id: first.id, offset: 1 });
+  });
+
+  it("restores where the caret was moved before undo when redoing", () => {
+    const [item] = seed("");
+    useList.getState().setText(item.id, "ab", 0, 2);
+    useList.getState().noteCaret(item.id, 1);
+
+    useList.getState().undo();
+    useList.getState().redo();
+
+    expect(useList.getState().focus).toEqual({ id: item.id, offset: 1 });
+  });
+
+  it("keeps the last caret for redo after a same-day reopen", () => {
+    const [item] = seed("");
+    useList.getState().setText(item.id, "buy", 0, 3);
+    useList.getState().loadDay(useList.getState().items, currentDay);
+    useList.getState().resetOnShow();
+
+    useList.getState().undo();
+    useList.getState().redo();
+
+    expect(useList.getState().focus).toEqual({ id: item.id, offset: 3 });
   });
 
   it("puts the caret at the end of the last Item when the snapshot's Item is gone", () => {

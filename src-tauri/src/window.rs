@@ -18,17 +18,23 @@ pub fn create(app: &AppHandle, config: &WindowConfig) -> tauri::Result<WebviewWi
         .build()?;
 
     // Cold and hybrid recreate the window, so the handler belongs to every creation.
-    #[cfg(not(debug_assertions))]
     {
         use tauri::{Manager, WindowEvent};
 
         let hidden = window.clone();
-        window.on_window_event(move |event| {
-            if let WindowEvent::Focused(false) = event
-                && hidden.is_visible().unwrap_or(false)
-            {
+        window.on_window_event(move |event| match event {
+            // PRD §6.4: closing the window never exits the app, so Alt+F4 hides instead.
+            // `destroy` skips this event, so cold mode still destroys its window.
+            WindowEvent::CloseRequested { api, .. } => {
+                api.prevent_close();
                 crate::dismiss(hidden.app_handle());
             }
+            // Off in dev builds, so opening devtools does not dismiss the window.
+            #[cfg(not(debug_assertions))]
+            WindowEvent::Focused(false) if hidden.is_visible().unwrap_or(false) => {
+                crate::dismiss(hidden.app_handle());
+            }
+            _ => {}
         });
     }
 

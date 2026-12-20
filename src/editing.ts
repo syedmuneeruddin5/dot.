@@ -3,9 +3,14 @@
  * `textarea.selectionStart`, so the store and the DOM agree without conversion.
  */
 
-export function splitAt(text: string, caret: number): { before: string; after: string } {
-  const at = Math.max(0, Math.min(caret, text.length));
-  return { before: text.slice(0, at), after: text.slice(at) };
+export function splitAt(
+  text: string,
+  caret: number,
+  end = caret,
+): { before: string; after: string } {
+  const start = Math.max(0, Math.min(caret, text.length));
+  const stop = Math.max(start, Math.min(end, text.length));
+  return { before: text.slice(0, start), after: text.slice(stop) };
 }
 
 /** No separator: the join point is the caret after a merge (PRD §5.1). */

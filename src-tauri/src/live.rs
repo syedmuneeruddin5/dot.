@@ -58,7 +58,8 @@ impl LiveList {
     }
 
     /// One tick of the debounce timer. It writes when no newer snapshot arrived, and returns
-    /// true so the timer ends; false means a newer snapshot did, so it waits again.
+    /// true so the timer ends; false means a newer snapshot did or the write failed, so it waits
+    /// again.
     pub fn write_if_current(&self, storage: &Storage) -> bool {
         let mut state = crate::lock(&self.state);
         let Some(started) = state.timer else {
@@ -69,6 +70,10 @@ impl LiveList {
             return false;
         }
         write(&mut state, storage);
+        if state.dirty {
+            // A failed write keeps the timer alive so the next tick retries it.
+            return false;
+        }
         state.timer = None;
         true
     }
@@ -221,6 +226,28 @@ mod tests {
         std::fs::remove_dir(&blocked).expect("the block is removed");
         live.flush(&storage);
 
+        assert_eq!(storage.load(day("2026-12-13")), vec![item("buy milk")]);
+    }
+
+    #[test]
+    fn a_failed_debounced_save_is_retried_by_the_next_tick() {
+        let (dir, storage) = scratch();
+        let live = LiveList::new(day("2026-12-13"), Vec::new());
+        let blocked = dir.path().join("2026-12-13.json.tmp");
+        std::fs::create_dir(&blocked).expect("the temp path is blocked by a directory");
+        live.snapshot(vec![item("buy milk")]);
+
+        assert!(
+            !live.write_if_current(&storage),
+            "the failed tick keeps waiting"
+        );
+        assert!(!dir.path().join("2026-12-13.json").exists());
+
+        std::fs::remove_dir(&blocked).expect("the block is removed");
+        assert!(
+            live.write_if_current(&storage),
+            "the retry finishes the timer"
+        );
         assert_eq!(storage.load(day("2026-12-13")), vec![item("buy milk")]);
     }
 

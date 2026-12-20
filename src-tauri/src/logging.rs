@@ -5,7 +5,7 @@ use tauri_plugin_log::{RotationStrategy, Target, TargetKind, TimezoneStrategy};
 
 const MAX_LOG_BYTES: u128 = 5 * 1024 * 1024;
 
-/// File always, terminal only when a console was attached.
+/// File always, plus stdout (which goes nowhere when no console is attached).
 pub fn plugin(level: log::LevelFilter, dir: PathBuf) -> TauriPlugin<Wry> {
     tauri_plugin_log::Builder::new()
         .level(level)
