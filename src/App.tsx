@@ -252,7 +252,7 @@ function Row({
   instant: boolean;
 }) {
   const ref = useRef<HTMLTextAreaElement>(null);
-  const lastClick = useRef(0);
+  const lastClick = useRef(-Infinity);
   const caret = useRef(0);
   const focus = useList((state) => state.focus);
 
@@ -279,10 +279,14 @@ function Row({
   const onRowPointerDown = (event: React.PointerEvent<HTMLDivElement>) => {
     if (event.button !== 0) return;
     // The checkbox button toggles through its own click handler.
-    if ((event.target as Element).closest(".dot-check")) return;
+    if ((event.target as Element).closest(".dot-check")) {
+      lastClick.current = -Infinity;
+      return;
+    }
     const el = ref.current;
     const zone = zoneAt(event.clientX, event.currentTarget);
     if (zone === "text") {
+      lastClick.current = -Infinity;
       // A click inside the textarea keeps the native caret and selection.
       if (event.target === el) return;
       event.preventDefault();
@@ -303,6 +307,8 @@ function Row({
       const rapid = now - lastClick.current <= CLICK_DEBOUNCE_MS;
       lastClick.current = now;
       if (rapid) return;
+    } else {
+      lastClick.current = -Infinity;
     }
     useList.getState().toggle(item.id, el?.selectionStart);
   };
@@ -359,6 +365,7 @@ function Row({
 
     if (matchesBinding(event.nativeEvent, checkBinding)) {
       event.preventDefault();
+      lastClick.current = -Infinity;
       list.toggle(item.id, el.selectionStart);
       return;
     }
@@ -403,7 +410,10 @@ function Row({
         aria-label={item.done ? "Uncheck item" : "Check item"}
         tabIndex={-1}
         className="dot-check"
-        onClick={() => useList.getState().toggle(item.id, ref.current?.selectionStart)}
+        onClick={() => {
+          lastClick.current = -Infinity;
+          useList.getState().toggle(item.id, ref.current?.selectionStart);
+        }}
       >
         <CheckMark />
       </button>
