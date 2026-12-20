@@ -21,18 +21,18 @@ pub fn create(app: &AppHandle, config: &WindowConfig) -> tauri::Result<WebviewWi
     {
         use tauri::{Manager, WindowEvent};
 
-        let hidden = window.clone();
+        let event_window = window.clone();
         window.on_window_event(move |event| match event {
-            // PRD §6.4: closing the window never exits the app, so Alt+F4 hides instead.
-            // `destroy` skips this event, so cold mode still destroys its window.
+            // Alt+F4 quits like Ctrl+Q. `destroy` skips this event, so cold mode still
+            // destroys its window on hide.
             WindowEvent::CloseRequested { api, .. } => {
                 api.prevent_close();
-                crate::dismiss(hidden.app_handle());
+                crate::quit_app(event_window.app_handle());
             }
             // Off in dev builds, so opening devtools does not dismiss the window.
             #[cfg(not(debug_assertions))]
-            WindowEvent::Focused(false) if hidden.is_visible().unwrap_or(false) => {
-                crate::dismiss(hidden.app_handle());
+            WindowEvent::Focused(false) if event_window.is_visible().unwrap_or(false) => {
+                crate::dismiss(event_window.app_handle());
             }
             _ => {}
         });
