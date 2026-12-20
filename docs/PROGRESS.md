@@ -85,6 +85,17 @@ Verified: `pnpm test` (62), `pnpm lint`, `pnpm exec tsc --noEmit`, `pnpm build`,
 
 Signed off by the owner on 2026-12-20.
 
+## Code review outcome
+
+Review of the whole code after the pointer-behavior sign-off. Fixed the certain defects:
+
+- Frontend: keydown and paste are ignored while the loaded day is in flight and an older `get_today` answer is dropped, so a keystroke or undo cannot land on the old list; `Enter` with a selection deletes the selected text instead of moving it to the new Item; `Backspace` on an Item with only spaces or soft breaks deletes it, matching "no visible text"; a check by pointer uses the current caret (tracked by `onSelect`) instead of the clicked row's stale selection, and redo restores a moved caret; the last caret survives a same-day reopen for redo; a paste that changes nothing records no undo step and keeps redo; `Space`/`Enter` on a focused checkbox reaches the button instead of inserting or jumping.
+- Rust: `Alt+F4`/close request hides the window instead of destroying it (warm mode stays reachable); `save` refuses an Item that `load` would reject; a day whose unreadable file could not be moved aside is blocked from being saved over; corrupt-copy names use milliseconds; a failed debounced save retries on the next timer tick; a `show` on an already-visible window only takes focus (no reload, no lost caret); the logging comment matches the always-stdout target.
+
+Verified: `pnpm test` (68), `pnpm lint`, `pnpm exec tsc --noEmit`, `pnpm build`, `cargo test` (49), `cargo fmt --check`. Not verified in the real window: the fixed keyboard and pointer interactions, `Alt+F4` hide, and the visible-window second launch.
+
+Open items that need the owner are in the table below.
+
 ## Open questions
 
 | Phase | Question | Status |
@@ -104,3 +115,10 @@ Signed off by the owner on 2026-12-20.
 | 8 | Where an unchecked item returns to | open |
 | 8 | Priority cycle order | open |
 | 9 | Copy-to-today: checked state, and whether empty days appear | open |
+| review | Lifecycle lock is held while blocking main-thread window calls run; a main-thread `show`/`dismiss` (tray Open, focus loss, hide command) can deadlock against a hotkey `show`. Move lifecycle work to one worker or remove getters from under the lock? | open |
+| review | `destroy()` only queues the close, so a `show` in that gap finds the dying window; overlapping cold shows can also both call `window::create`. Track creation/destruction state? | open |
+| review | On every `window-shown` the rows unmount until `get_today` returns; if that blink is visible, keep old rows painted while edits stay blocked? | open |
+| review | A read error that is not `NotFound` still moves the day file aside if the rename succeeds. Leave it in place and block saving instead? | open |
+| review | `behavior.hybrid_idle_destroy_minutes` has no upper bound: a huge value leaves a sleeping thread per hide. Cap it, and at what value? | open |
+| review | Right-40% double-click debounce is 400 ms; Windows double-click time is often 500 ms. Keep 400 ms or read the system value? | open |
+| review | With no caret, `AltGr` keys (reported as Ctrl+Alt) and dead-key sequences are ignored by the window keydown handler. Support them? | open |
