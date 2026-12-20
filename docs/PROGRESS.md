@@ -77,6 +77,14 @@ At sign-off the owner closed the doc gaps: PRD §9 Phase 6 now says "remove and 
 
 Signed off by the owner on 2026-12-14.
 
+## Pointer behavior outcome
+
+Built: pointer zones on an Item in `src/App.tsx` and `src/styles.css`. The whole Item height is the hit area. The checkbox column toggles the check; outside that column, the right 40% of the Item width toggles the check and the rest edits the text. The pointer is a hand over the check area, an I-beam over the text area and an arrow over the right 40%. A quick second click in the right 40% is ignored, so a double-click toggles once and does not focus or edit the text. The checkbox keeps its standard two-click toggle. The experiment variant badge, the `/` shortcut and variant A were removed. PRD §5.2 records the rules.
+
+Verified: `pnpm test` (62), `pnpm lint`, `pnpm exec tsc --noEmit`, `pnpm build`, `cargo fmt --check`, and checks in the real window for the 40% boundary, the vertical padding above and below, the three pointer shapes, the double-click behavior and `/` typing as a normal character.
+
+Signed off by the owner on 2026-12-20.
+
 ## Open questions
 
 | Phase | Question | Status |

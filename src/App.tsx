@@ -11,6 +11,9 @@ import { type Item, useList } from "./store";
 const DEFAULT_CHECK_BINDING = "Ctrl+.";
 const DEFAULT_MOVE_UP = "Alt+Up";
 const DEFAULT_MOVE_DOWN = "Alt+Down";
+const CLICK_DEBOUNCE_MS = 400;
+/** In the right 40% of the Item width, a click checks; the rest edits. */
+const EMPTY_ZONE = 0.4;
 
 type Keybindings = { toggle_done: string; move_up: string; move_down: string };
 type Ui = { spellcheck: boolean };
@@ -249,6 +252,7 @@ function Row({
   instant: boolean;
 }) {
   const ref = useRef<HTMLTextAreaElement>(null);
+  const lastClick = useRef(0);
   const caret = useRef(0);
   const focus = useList((state) => state.focus);
 
@@ -262,6 +266,52 @@ function Row({
     el.scrollIntoView({ block: "nearest" });
     useList.getState().clearFocus();
   }, [focus, item.id]);
+
+  // The whole Item height is the hit area: only the x position picks the zone.
+  const zoneAt = (clientX: number, row: HTMLElement): "check" | "text" | "empty" => {
+    const el = ref.current;
+    if (!el) return "check";
+    if (clientX < el.getBoundingClientRect().left) return "check";
+    const box = row.getBoundingClientRect();
+    return clientX >= box.right - box.width * EMPTY_ZONE ? "empty" : "text";
+  };
+
+  const onRowPointerDown = (event: React.PointerEvent<HTMLDivElement>) => {
+    if (event.button !== 0) return;
+    // The checkbox button toggles through its own click handler.
+    if ((event.target as Element).closest(".dot-check")) return;
+    const el = ref.current;
+    const zone = zoneAt(event.clientX, event.currentTarget);
+    if (zone === "text") {
+      // A click inside the textarea keeps the native caret and selection.
+      if (event.target === el) return;
+      event.preventDefault();
+      if (!el) return;
+      if (document.activeElement !== el) {
+        el.focus({ preventScroll: true });
+        el.setSelectionRange(el.value.length, el.value.length);
+      }
+      return;
+    }
+
+    // The checkbox column and the empty part toggle without focusing the text.
+    event.preventDefault();
+    if (document.activeElement instanceof HTMLElement) document.activeElement.blur();
+    if (zone === "empty") {
+      // A quick double click on the empty part must not undo the check or enter edit mode.
+      const now = performance.now();
+      const rapid = now - lastClick.current <= CLICK_DEBOUNCE_MS;
+      lastClick.current = now;
+      if (rapid) return;
+    }
+    useList.getState().toggle(item.id, el?.selectionStart);
+  };
+
+  const onRowPointerMove = (event: React.PointerEvent<HTMLDivElement>) => {
+    const zone = zoneAt(event.clientX, event.currentTarget);
+    event.currentTarget.style.cursor =
+      zone === "check" ? "pointer" : zone === "text" ? "text" : "default";
+  };
 
   const onKeyDown = (event: React.KeyboardEvent<HTMLTextAreaElement>) => {
     if (event.nativeEvent.isComposing) return;
@@ -342,6 +392,8 @@ function Row({
       transition={{ layout: { duration: reduce || instant ? 0 : LIST_MOVE, ease: EASE } }}
       className="dot-item"
       data-checked={item.done}
+      onPointerDown={onRowPointerDown}
+      onPointerMove={onRowPointerMove}
     >
       {/* biome-ignore lint/a11y/useSemanticElements: the box holds the design's SVG check mark; role + aria-checked keep it a checkbox */}
       <button
