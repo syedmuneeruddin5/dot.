@@ -95,14 +95,15 @@ Cloud sync, accounts, mobile, sub-tasks or nesting, due dates, reminders, notifi
 | --- | --- |
 | `Alt+Shift+N` (global, configurable) | Toggle the window |
 | `Esc` or focus lost (click outside) | Hide the window |
-| `Enter` | Split the item at the caret. Text after the caret moves into a new item below, caret at its start. At the end of an item, creates an empty item. The new item starts unchecked and inherits the priority of the item above (once priority exists) |
+| `Enter` | Split the item at the caret. Text after the caret moves into a new item below, caret at its start. If text is selected, the selection is removed and the text after it moves into the new item. At the end of an item, creates an empty item. The new item starts unchecked and inherits the priority of the item above (once priority exists) |
 | `Shift+Enter` | Insert a soft break (a newline) at the caret, inside the same item. Never creates a new item |
-| `Backspace` on an empty item | Delete it, caret to the end of the previous item. If it is the first item, caret goes to the start of the next. The last remaining item is never deleted |
+| `Backspace` on an item with no visible text (empty, or spaces and soft breaks only) | Delete it, caret to the end of the previous item. If it is the first item, caret goes to the start of the next. The last remaining item is never deleted |
 | `Backspace` at the start of a non-empty item | Merge into the previous item (Notion behavior) |
 | `Up` / `Down` | Move the caret within wrapped lines first, then to the previous or next item |
 | `Ctrl+.` (configurable) | Check/uncheck the focused item. Owner-chosen after `Alt+Space` turned out to be taken. See risk R4 |
 | `Alt+Up` / `Alt+Down` | Move the focused item up or down |
 | `Ctrl+Z` / `Ctrl+Shift+Z` or `Ctrl+Y` | Undo / redo |
+| `Ctrl+Q` | Quit the app |
 | Paste | Plain text only. Multi-line paste becomes multiple items: the first line joins the text before the caret, the last joins the text after it, interior blank lines become empty items, and one trailing newline is dropped |
 
 **5.2 List rules**
@@ -168,14 +169,14 @@ Cloud sync, accounts, mobile, sub-tasks or nesting, due dates, reminders, notifi
 - `warm`: webview created at startup and kept hidden. Fastest show; highest idle RAM.
 - `cold`: only the Rust process, tray and shortcut listener stay alive. The window and webview are created on each hotkey press and destroyed on dismiss. Lowest idle RAM; slowest show.
 - `hybrid`: warm, but while hidden WebView2's memory usage target is set to low (reduces memory, best effort), with an optional destroy-after-N-idle-minutes.
-- The default mode is chosen from Phase 0 measurements. Closing the window never exits the app.
+- The default mode is chosen from Phase 0 measurements. `Alt+F4` and `Ctrl+Q` quit the app.
 
-**6.5 Global shortcut** Default `Alt+Shift+N`, configurable. Registration can fail silently when another app owns the combination, so detect and log failure and surface it (tray notification when a tray exists). Alt+Shift is also Windows' keyboard-layout switch shortcut; Phase 0 found no side effect during normal toggling, so the default stands. Launching `dot.exe` a second time always shows the window.
+**6.5 Global shortcut** Default `Alt+Shift+N`, configurable. Registration can fail silently when another app owns the combination, so detect and log failure and surface it (tray notification when a tray exists). Alt+Shift is also Windows' keyboard-layout switch shortcut; Phase 0 found no side effect during normal toggling, so the default stands. Launching `dot.exe` a second time always shows the window. If the window is already visible, a second launch only returns focus and does not reload the day.
 
 **6.6 Storage and data model**
 
 - Location: `%APPDATA%\dot\days\YYYY-MM-DD.json`, one file per logical day. A dev build keeps its `days` folder at the repo root, like its config; a release build uses the path above.
-- Writes: debounced (\~250 ms), atomic (write temp file, then rename), flushed on hide and on exit. A corrupt file is renamed `.corrupt-<timestamp>`, logged, and the app continues with an empty list. The app never crashes on bad data.
+- Writes: debounced (\~250 ms), atomic (write temp file, then rename), flushed on hide and on exit. A corrupt file is renamed `.corrupt-<timestamp>`, logged, and the app continues with an empty list. The app never crashes on bad data. A save refuses an Item that would not load back (priority outside 0–3, or a timestamp that is not RFC 3339). A day whose file cannot be read and cannot be moved aside is not saved over during that run.
 - Single-instance protection prevents two processes writing the same files.
 
 ```json
