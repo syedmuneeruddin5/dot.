@@ -13,14 +13,26 @@ pub fn app_dir() -> PathBuf {
     base.unwrap_or_else(|| PathBuf::from(".")).join("dot")
 }
 
-/// Dev builds read the project's own `config.toml` so it sits beside the code; a release
-/// build keeps the PRD location.
+/// The live config: the dev file in dev builds, the installed file otherwise.
 pub fn config_file() -> PathBuf {
-    if cfg!(debug_assertions)
-        && let Some(root) = Path::new(env!("CARGO_MANIFEST_DIR")).parent()
-    {
-        return root.join("config.toml");
+    if cfg!(debug_assertions) {
+        dev_config_file()
+    } else {
+        installed_config_file()
     }
+}
+
+/// The tracked dev config at the repo root. Never shipped and never read by a release
+/// build; edit it alongside `src-tauri/config.template.toml`.
+pub fn dev_config_file() -> PathBuf {
+    Path::new(env!("CARGO_MANIFEST_DIR"))
+        .parent()
+        .unwrap_or_else(|| Path::new("."))
+        .join("config.dev.toml")
+}
+
+/// The config a release build reads: `%APPDATA%\dot\config.toml` on Windows.
+pub fn installed_config_file() -> PathBuf {
     app_dir().join("config.toml")
 }
 

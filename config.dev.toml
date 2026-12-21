@@ -1,0 +1,53 @@
+# Dev config for dev builds. Not shipped.
+# Release builds read %APPDATA%\dot\config.toml.
+# Keep in line with src-tauri/config.template.toml.
+# Read once at startup; restart to apply. A missing key falls back to the default.
+
+[window]
+# Fixed size in logical pixels.
+width = 560
+height = 420
+# The window's centre, as a fraction of the monitor's work area (0 = top, 1 = bottom).
+vertical_anchor = 0.42
+# Card tint colour (#rrggbb) and strength (0–1) over the blurred acrylic backdrop.
+tint = "#0e0e0f"
+tint_opacity = 0.8
+# Keep on: Windows only rounds the window while it has a shadow.
+shadow = true
+
+[shortcut]
+# Global shortcut that shows and hides the window.
+toggle = "Alt+Shift+N"
+
+[keybindings]
+# Check or uncheck the Item with the caret. See docs/reference/keybindings.md.
+toggle_done = "Ctrl+."
+# Move the Item with the caret one slot up or down in the list.
+move_up = "Alt+Up"
+move_down = "Alt+Down"
+
+[behavior]
+# warm | cold | hybrid.
+# warm keeps the webview ready in memory; cold builds it on every press; hybrid keeps it
+# small while hidden. See PRD §6.4.
+run_mode = "hybrid"
+# Hybrid only: destroy the hidden window after this many idle minutes (0 = never).
+hybrid_idle_destroy_minutes = 10
+# The hour a new logical day starts, 0–23. Work before it counts toward the previous day.
+day_start_hour = 4
+# How many logical days stay on disk; older day files are pruned.
+history_retention_days = 30
+
+[ui]
+# Tray icon with Open and Quit. With it off, `dot.exe --quit` is the way out.
+show_tray_icon = true
+# WebView2's red spellcheck underline. Off for now.
+spellcheck = false
+
+[startup]
+# Start dot with Windows. Dev builds skip this so they never register target/debug.
+launch_at_login = true
+
+[logging]
+# trace | debug | info | warn | error. `--debug` and `--log <level>` override this.
+level = "info"

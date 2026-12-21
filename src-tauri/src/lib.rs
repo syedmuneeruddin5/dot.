@@ -11,7 +11,7 @@ mod window;
 use config::{Config, Mode};
 use live::LiveList;
 use std::sync::Mutex;
-use std::sync::atomic::{AtomicU64, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::time::{Duration, Instant};
 use storage::{Item, Storage};
 use tauri::{AppHandle, Emitter, Manager, RunEvent, WebviewWindow};
@@ -28,6 +28,7 @@ struct Runtime {
     show_started: Mutex<Option<Instant>>,
     generation: AtomicU64,
     lifecycle: Mutex<()>,
+    acrylic: AtomicBool,
 }
 
 pub fn run() {
@@ -93,6 +94,7 @@ pub fn run() {
             painted,
             get_keybindings,
             get_ui,
+            get_window_look,
             get_today,
             save_day
         ])
@@ -113,11 +115,14 @@ pub fn run() {
             let config = app.state::<Config>();
             let mode = config.mode();
             log::info!(
-                "starting mode={} window={}x{} anchor={} shortcut={:?} check={:?} tray={} spellcheck={} autostart={} level={level} console={console}",
+                "starting mode={} window={}x{} anchor={} tint={} tint_opacity={} shadow={} shortcut={:?} check={:?} tray={} spellcheck={} autostart={} level={level} console={console}",
                 mode.name(),
                 config.window.width,
                 config.window.height,
                 config.window.vertical_anchor,
+                config.window.tint,
+                config.window.tint_opacity,
+                config.window.shadow,
                 config.shortcut.toggle,
                 config.keybindings.toggle_done,
                 config.ui.show_tray_icon,
@@ -496,6 +501,23 @@ fn get_keybindings(config: tauri::State<Config>) -> config::Keybindings {
 #[tauri::command]
 fn get_ui(config: tauri::State<Config>) -> config::Ui {
     config.ui.clone()
+}
+
+/// The card tint and whether acrylic was applied; false means the solid fallback.
+#[derive(serde::Serialize)]
+struct WindowLook {
+    tint: String,
+    tint_opacity: f64,
+    acrylic: bool,
+}
+
+#[tauri::command]
+fn get_window_look(config: tauri::State<Config>, runtime: tauri::State<Runtime>) -> WindowLook {
+    WindowLook {
+        tint: config.window.tint.clone(),
+        tint_opacity: config.window.tint_opacity,
+        acrylic: runtime.acrylic.load(Ordering::SeqCst),
+    }
 }
 
 /// `get_today`'s payload: the loaded logical day as `YYYY-MM-DD`, and its Items.

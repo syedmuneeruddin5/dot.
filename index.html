@@ -4,16 +4,21 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>dot.</title>
-    <!-- Painted before the stylesheet loads, so the window never flashes white. Matches the default (Quiet) background. -->
+    <!-- Painted before the stylesheet loads: mirrors the DESIGN.md defaults (solid card), never a white flash. -->
     <style>
       html {
         height: 100%;
-        background: #0e0e0f;
+        background: transparent;
       }
 
       body,
       #root {
         height: 100%;
+      }
+
+      #root {
+        border-radius: 8px;
+        background: #0e0e0f;
       }
     </style>
   </head>

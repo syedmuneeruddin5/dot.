@@ -1,6 +1,7 @@
 use serde::{Deserialize, Serialize};
 
-const DEFAULT_CONFIG: &str = include_str!("../config.default.toml");
+/// The shipped template, written to the live config path when that file is missing.
+const CONFIG_TEMPLATE: &str = include_str!("../config.template.toml");
 
 #[derive(Clone, Debug, Default, Deserialize, PartialEq)]
 #[serde(default)]
@@ -55,6 +56,12 @@ pub struct Window {
     pub height: f64,
     /// The window's centre as a fraction of the monitor work area.
     pub vertical_anchor: f64,
+    /// Card tint over the acrylic backdrop, `#rrggbb`.
+    pub tint: String,
+    /// Tint strength, 0–1.
+    pub tint_opacity: f64,
+    /// Always on in effect: Windows rounds the window only while it has a shadow.
+    pub shadow: bool,
 }
 
 impl Default for Window {
@@ -63,6 +70,9 @@ impl Default for Window {
             width: 560.0,
             height: 420.0,
             vertical_anchor: 0.42,
+            tint: "#0e0e0f".into(),
+            tint_opacity: 0.8,
+            shadow: true,
         }
     }
 }
@@ -182,7 +192,7 @@ pub fn load() -> (Config, Vec<String>) {
                 vec![format!("could not create {}: {err}", parent.display())],
             );
         }
-        if let Err(err) = std::fs::write(&path, DEFAULT_CONFIG) {
+        if let Err(err) = std::fs::write(&path, CONFIG_TEMPLATE) {
             return (
                 Config::default(),
                 vec![format!("could not write {}: {err}", path.display())],
@@ -218,6 +228,11 @@ pub fn load() -> (Config, Vec<String>) {
 /// Beyond this, WebView2 creation fails and the app never starts; a hand-edited file is a
 /// trust boundary, so an absurd size falls back rather than reproducing the failure.
 const MAX_WINDOW: f64 = 10_000.0;
+
+fn is_hex_colour(text: &str) -> bool {
+    let bytes = text.as_bytes();
+    bytes.len() == 7 && bytes[0] == b'#' && bytes[1..].iter().all(u8::is_ascii_hexdigit)
+}
 
 /// A hand-edited file is a trust boundary: out-of-range numbers fall back to defaults.
 fn validate(config: &mut Config, notes: &mut Vec<String>) {
@@ -266,6 +281,34 @@ fn validate(config: &mut Config, notes: &mut Vec<String>) {
             ));
             config.window.vertical_anchor = clamped;
         }
+    }
+    if !is_hex_colour(&config.window.tint) {
+        notes.push(format!(
+            "window.tint {:?} is not #rrggbb; using {}",
+            config.window.tint, fallback.tint
+        ));
+        config.window.tint = fallback.tint.clone();
+    }
+    if !config.window.tint_opacity.is_finite() {
+        notes.push(format!(
+            "window.tint_opacity {} is not a number; using {}",
+            config.window.tint_opacity, fallback.tint_opacity
+        ));
+        config.window.tint_opacity = fallback.tint_opacity;
+    } else {
+        let clamped = config.window.tint_opacity.clamp(0.0, 1.0);
+        if clamped != config.window.tint_opacity {
+            notes.push(format!(
+                "window.tint_opacity {} is outside 0..1; using {clamped}",
+                config.window.tint_opacity
+            ));
+            config.window.tint_opacity = clamped;
+        }
+    }
+    if !config.window.shadow {
+        notes
+            .push("window.shadow cannot be off; the shadow is required for rounded corners".into());
+        config.window.shadow = true;
     }
 
     let bindings = Keybindings::default();
@@ -334,7 +377,7 @@ mod tests {
     #[test]
     fn default_file_matches_defaults() {
         assert_eq!(
-            toml::from_str::<Config>(DEFAULT_CONFIG).expect("the shipped file parses"),
+            toml::from_str::<Config>(CONFIG_TEMPLATE).expect("the shipped file parses"),
             Config::default()
         );
     }
@@ -450,6 +493,66 @@ mod tests {
         validate(&mut config, &mut notes);
 
         assert_eq!(config.behavior.day_start_hour, 4);
+        assert_eq!(notes.len(), 1);
+    }
+
+    #[test]
+    fn a_bad_tint_falls_back() {
+        for bad in ["#fff", "0e0e0f", "#0e0e0g", "red", ""] {
+            let mut config = Config::default();
+            config.window.tint = bad.into();
+            let mut notes = Vec::new();
+
+            validate(&mut config, &mut notes);
+
+            assert_eq!(config.window.tint, "#0e0e0f", "input {bad:?}");
+            assert_eq!(notes.len(), 1, "input {bad:?}");
+        }
+    }
+
+    #[test]
+    fn a_hex_tint_is_kept() {
+        let mut config = Config::default();
+        config.window.tint = "#AABBCC".into();
+        let mut notes = Vec::new();
+
+        validate(&mut config, &mut notes);
+
+        assert_eq!(config.window.tint, "#AABBCC");
+        assert!(notes.is_empty());
+    }
+
+    #[test]
+    fn tint_opacity_is_clamped_or_reset() {
+        let mut config = Config::default();
+        config.window.tint_opacity = 1.5;
+        let mut notes = Vec::new();
+        validate(&mut config, &mut notes);
+        assert_eq!(config.window.tint_opacity, 1.0);
+        assert_eq!(notes.len(), 1);
+
+        config.window.tint_opacity = -0.2;
+        notes.clear();
+        validate(&mut config, &mut notes);
+        assert_eq!(config.window.tint_opacity, 0.0);
+        assert_eq!(notes.len(), 1);
+
+        config.window.tint_opacity = f64::NAN;
+        notes.clear();
+        validate(&mut config, &mut notes);
+        assert_eq!(config.window.tint_opacity, 0.8);
+        assert_eq!(notes.len(), 1);
+    }
+
+    #[test]
+    fn shadow_cannot_be_turned_off() {
+        let mut config = Config::default();
+        config.window.shadow = false;
+        let mut notes = Vec::new();
+
+        validate(&mut config, &mut notes);
+
+        assert!(config.window.shadow);
         assert_eq!(notes.len(), 1);
     }
 

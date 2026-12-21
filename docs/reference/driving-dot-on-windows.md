@@ -118,7 +118,7 @@ Measure at least 60 s after a hide; WebView2 releases memory on its own schedule
 
 ## Change the config
 
-A dev build reads `config.toml` at the repo root; a release build reads `%APPDATA%\dot\config.toml`. Either is read once at startup, so edit, then `--quit` and start again. Keep a copy first — the file is the owner's.
+A dev build reads the tracked `config.dev.toml` at the repo root (defaults live in `src-tauri/config.template.toml`); a release build reads `%APPDATA%\dot\config.toml`. Either is read once at startup, so edit, then `--quit` and start again. Local edits to the dev file show in `git diff`.
 
 ## Gotchas
 

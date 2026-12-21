@@ -1,6 +1,9 @@
 use crate::config::Window as WindowConfig;
 use crate::platform;
-use tauri::{AppHandle, PhysicalPosition, WebviewUrl, WebviewWindow, WebviewWindowBuilder};
+use tauri::window::{Effect, EffectsBuilder};
+use tauri::{
+    AppHandle, Manager, PhysicalPosition, WebviewUrl, WebviewWindow, WebviewWindowBuilder,
+};
 
 /// Created hidden from async Rust, never from a synchronous command (deadlock risk on Windows).
 pub fn create(app: &AppHandle, config: &WindowConfig) -> tauri::Result<WebviewWindow> {
@@ -11,11 +14,29 @@ pub fn create(app: &AppHandle, config: &WindowConfig) -> tauri::Result<WebviewWi
         .maximizable(false)
         .minimizable(false)
         .decorations(false)
+        .transparent(true)
+        .shadow(config.shadow)
+        // Set at creation so the first page load sees acrylic already; Tauri swallows the
+        // error here, so the direct call below checks support for the fallback.
+        .effects(EffectsBuilder::new().effect(Effect::Acrylic).build())
         .always_on_top(true)
         .skip_taskbar(true)
         .visible(false)
         .focused(false)
         .build()?;
+
+    // Cold and hybrid recreate the window, so the acrylic flag is refreshed on every
+    // creation. The frontend reads it and falls back to a solid card on false.
+    let acrylic = match platform::apply_acrylic(&window) {
+        Ok(()) => true,
+        Err(err) => {
+            log::warn!("acrylic unavailable ({err}); using the solid card");
+            false
+        }
+    };
+    app.state::<crate::Runtime>()
+        .acrylic
+        .store(acrylic, std::sync::atomic::Ordering::SeqCst);
 
     // Cold and hybrid recreate the window, so the handler belongs to every creation.
     {

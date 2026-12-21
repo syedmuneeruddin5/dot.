@@ -13,7 +13,7 @@ The current phase and the questions still waiting on the owner. Update both in t
 | 4 — Editing engine | done, signed off 2026-12-01 | `phase(4): editing engine in memory` | in-memory only; no undo until Phase 6; check key from `[keybindings] toggle_done`; sign-off review fixes in `fix(4)` |
 | 5 — Persistence and logical days | done, signed off 2026-12-14 | `phase(5): persistence and logical days` | day files per logical day; corrupt files kept aside; 30-day prune; dev `days/` at the repo root |
 | 6 — Undo, redo and move | done, signed off 2026-12-14 | `phase(6): undo, redo and move` | app-level undo with 500 ms typing chunks and 100 steps; configurable move keys; fade, glide and reduced-motion snap |
-| 7 — Acrylic background | not started | — | |
+| 7 — Acrylic background | built, awaiting sign-off | `phase(7): acrylic background and rounded card` | acrylic + transparent rounded card; tint and shadow in config; dev/template config split |
 | 8 — Priority and ordering | not started | — | one ordering implementation: priority groups, checked items sinking within their group |
 | 9 — History | not started | — | |
 
@@ -43,7 +43,7 @@ Verified by hand in `pnpm tauri dev`: typing into the empty state, `Enter` split
 
 `DESIGN.md` no longer lists the 1.06 s caret blink: the native textarea caret replaced the fake one. The shadow of the old caret (`--caret`) stays as the textarea's `caret-color`.
 
-Row spacing was reduced to `--row-pad-y: 5px` with `--row-height: 34px` in `DESIGN.md` and `src/styles.css`; those two tokens are the knob for the gap between Items. The spellcheck underline is `ui.spellcheck`, off by default and read through the `get_ui` command. A dev build now reads `config.toml` at the repo root (ignored by git), while a release build still reads `%APPDATA%\dot\config.toml`.
+Row spacing was reduced to `--row-pad-y: 5px` with `--row-height: 34px` in `DESIGN.md` and `src/styles.css`; those two tokens are the knob for the gap between Items. The spellcheck underline is `ui.spellcheck`, off by default and read through the `get_ui` command. A dev build now reads its config at the repo root (now the tracked `config.dev.toml`), while a release build still reads `%APPDATA%\dot\config.toml`.
 
 The sign-off review found one Phase 4 defect, fixed in `fix(4)`: a hidden window kept its DOM focus, so warm and hybrid reopened with the caret still in the last Item, against PRD §5.2; the show handler now blurs first. The review also read the checkbox as stealing focus, which is the owner's intent — clicking a box moves focus to it so the textarea's caret disappears — and that is kept. Also: `Ctrl+Space` now parses as a binding, `Up`/`Down` with a selection collapse it rather than jumping Items, each textarea has an accessible name, and `src/store.test.ts` pins the split, merge, remove, paste and toggle caret offsets (25 frontend tests).
 
@@ -95,6 +95,16 @@ Review of the whole code after the pointer-behavior sign-off. Fixed the certain 
 Verified: `pnpm test` (68), `pnpm lint`, `pnpm exec tsc --noEmit`, `pnpm build`, `cargo test` (49), `cargo fmt --check`. Not verified in the real window: the fixed keyboard and pointer interactions, `Alt+F4` quitting, and the visible-window second launch.
 
 Open items that need the owner were deferred on 2026-12-21. They are not scheduled.
+
+## Phase 7 outcome
+
+Built: transparent frameless window with acrylic on every creation — set on the builder so the first page load already sees it, and checked with `platform::apply_acrylic` (`window_vibrancy::apply_acrylic` directly, because Tauri's `set_effects` swallows the error) so the fallback flag is honest; shadow always on; CSS 8px rounded card (`--card-radius`); `html` and `body` transparent and `#root` the tinted card. New config keys `[window] tint = "#0e0e0f"`, `tint_opacity = 0.8`, `shadow = true`: tint accepts only `#rrggbb`, opacity is clamped 0–1, `shadow = false` logs a note and stays on. `get_window_look` reports tint, opacity and whether acrylic applied; on false the card falls back to a solid tint. Config split: `src-tauri/config.template.toml` (was `config.default.toml`, compiled in as `CONFIG_TEMPLATE`) and the tracked dev file `config.dev.toml` (was the gitignored root `config.toml`), with `paths::dev_config_file()` and `paths::installed_config_file()`; both files carry short role comments. `config.dev.toml` gained the missing `move_up`/`move_down` keys and the new window keys. Docs updated: `DESIGN.md`, `PRD.md` §6.8, `docs/reference/driving-dot-on-windows.md`, `docs/reference/tauri-windows.md`.
+
+Verified: `cargo test` (53), `pnpm test` (68), `pnpm lint`, `pnpm exec tsc --noEmit`, `pnpm build`, `cargo fmt --check`, and a release build via `pnpm tauri build`. On this machine acrylic applied without a warning and the card showed the blurred desktop with rounded corners. Release numbers, hidden 60 s after a hide, all `dot` + WebView2 processes: hybrid 116.5 MB idle (6 webview processes) and 56.7 ms paint (Phase 2: 100.5 MB, 44–61 ms; spike: 108.0–109.3 MB, 42.9–60.9 ms); warm 347.1 MB and 55.4 ms paint (Phase 2: 331.3 MB; spike: 357.6 MB, 37.8–59.0 ms); cold 27.7–29.7 MB idle with 0 webview processes and 432.5 ms paint on the second press (696.2 ms on the first press right after launch) (Phase 2: 13.7 MB, ~470–520 ms; spike: 13.2 MB, 545.9–578.0 ms). Acrylic adds about 16 MB of idle Working Set in every mode.
+
+The two-axis review found one timing risk: the acrylic flag was stored only after the window was built, so a cold page could read `false` before it was set; the builder now sets the effect at creation and the direct call only verifies support. The review also removed a duplicate warning and moved one reference note out of phase narration.
+
+Not verified here: the solid fallback on a machine without acrylic (the branch is only reachable when `apply_acrylic` returns an error), the look on varied wallpapers, and the owner checks from the spec. The dev config rename changed the owner's local `config.toml` to the tracked `config.dev.toml`. The owner's installed `%APPDATA%\dot\config.toml` is an older minimal file (no `[behavior]`, `[startup]` or new `[window]` keys), so it uses the defaults; it was restored after the measurements, and the autostart Run entry was turned off again after testing.
 
 ## Open questions
 

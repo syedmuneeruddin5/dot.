@@ -26,7 +26,9 @@
   --font-ui: "Instrument Sans", ui-sans-serif, system-ui, sans-serif;
   --font-heading: "Instrument Serif", Georgia, serif;
 
-  --bg: #0e0e0f;
+  --tint: #0e0e0f;
+  --tint-opacity: 0.8;
+  --card-radius: 8px;
   --text: #d4d4d6;
   --text-hover: #f2f2f3;
   --done-text: #7e7e82;
@@ -54,13 +56,29 @@
   --heading-gap: 8px;
 }
 
+html,
+body {
+  background: transparent;
+}
+
 body {
   margin: 0;
   overflow: hidden;
-  background: var(--bg);
   color: var(--text);
   font-family: var(--font-ui);
   -webkit-font-smoothing: antialiased;
+}
+
+/* The rounded card. Solid until Rust reports acrylic applied (PRD §6.3). */
+#root {
+  height: 100%;
+  overflow: hidden;
+  border-radius: var(--card-radius);
+  background: var(--tint);
+}
+
+html[data-acrylic="true"] #root {
+  background: color-mix(in srgb, var(--tint) calc(var(--tint-opacity) * 100%), transparent);
 }
 
 .dot-scroll {

@@ -1,4 +1,6 @@
-# dot. configuration. Read once at startup — restart to apply.
+# Shipped template; source of truth for defaults.
+# Key added or changed: update config.dev.toml to match.
+# Written to the live config path when that file is missing; never read at run time.
 # A missing key falls back to the default shown here; the startup log prints what was used.
 
 [window]
@@ -7,6 +9,11 @@ width = 560
 height = 420
 # The window's centre, as a fraction of the monitor's work area (0 = top, 1 = bottom).
 vertical_anchor = 0.42
+# Card tint colour (#rrggbb) and strength (0–1) over the blurred acrylic backdrop.
+tint = "#0e0e0f"
+tint_opacity = 0.8
+# Keep on: Windows only rounds the window while it has a shadow.
+shadow = true
 
 [shortcut]
 # Global shortcut that shows and hides the window.

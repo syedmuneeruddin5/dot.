@@ -8,13 +8,15 @@ values; they never invent their own.
 Quiet: roomy, low contrast, dark. Closer to Notion than to Linear, and the list is the
 only thing on screen. Monochrome for now — no accent hue until a component needs one.
 
-The window is 560×420, opaque and square until Phase 7 adds acrylic and the rounded card.
+The window is 560×420: acrylic blur behind a rounded card (8px) with a dark tint. When
+acrylic is unavailable the card stays rounded with a solid tint.
 
 ## Colour
 
 | Token | Value | Use |
 | --- | --- | --- |
-| `--bg` | `#0e0e0f` | Window background |
+| `--tint` | `#0e0e0f` | Card tint over the blurred acrylic (`window.tint`) |
+| `--tint-opacity` | `0.8` | Tint strength over acrylic; the solid fallback uses full `--tint` (`window.tint_opacity`) |
 | `--text` | `#d4d4d6` | Item text |
 | `--text-hover` | `#f2f2f3` | Item text under the pointer |
 | `--done-text` | `#7e7e82` | Checked item text |
@@ -52,6 +54,7 @@ Both faces are bundled locally as woff2, OFL-1.1. No network requests.
 
 | Token | Value | Use |
 | --- | --- | --- |
+| `--card-radius` | 8px | Window card; matches Windows' own 8px rounding |
 | `--row-radius` | 8px | Item hover tint |
 | checkbox | 4px | Checkbox |
 | scrollbar | 999px | Scrollbar thumb |

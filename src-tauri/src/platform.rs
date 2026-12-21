@@ -58,6 +58,18 @@ pub fn cursor_pos() -> (f64, f64) {
     (0.0, 0.0)
 }
 
+/// Applies the acrylic backdrop. An error means the OS does not support it, so the
+/// frontend can fall back to a solid card (PRD §6.3).
+#[cfg(windows)]
+pub fn apply_acrylic(window: &tauri::WebviewWindow) -> Result<(), String> {
+    window_vibrancy::apply_acrylic(window, None).map_err(|err| err.to_string())
+}
+
+#[cfg(not(windows))]
+pub fn apply_acrylic(_window: &tauri::WebviewWindow) -> Result<(), String> {
+    Err("unsupported platform".into())
+}
+
 /// Best effort: WebView2's memory usage target. It is posted to the main thread and returns
 /// before it runs, so callers must not assume the level has changed yet (PRD §6.4).
 #[cfg(windows)]

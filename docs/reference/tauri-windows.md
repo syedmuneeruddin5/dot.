@@ -1,11 +1,11 @@
 # Tauri on Windows — the parts Phase 0 exercised
 
-Lookup notes for `dot.`, measured on Windows 11 26300, WebView2 157, Tauri 2.12.7 (wry 0.57.3, tao 0.37.3), `tauri-plugin-global-shortcut` 2.4.1, `webview2-com` 0.39.1.
+Lookup notes for `dot.`, measured on Windows 11 26300, WebView2 157, Tauri 2.12.7 (wry 0.57.3, tao 0.37.3, window-vibrancy 0.8.1), `tauri-plugin-global-shortcut` 2.4.1, `webview2-com` 0.39.1.
 Sources: the Tauri 2 docs at `v2.tauri.app`, the `wry`/`tao` sources at that version, and Microsoft's WebView2 reference. Numbers come from `SPIKE-REPORT.md`; everything here was observed, not assumed.
 
 ## Window effects (acrylic)
 
-- `WebviewWindowBuilder::effects(WindowEffectsConfig { effects: vec![Effect::Acrylic], .. })`, or `window.set_effects(Some(..))` / `set_effects(None)` at runtime.
+- `WebviewWindowBuilder::effects(WindowEffectsConfig { effects: vec![Effect::Acrylic], .. })`, or `window.set_effects(Some(..))` / `set_effects(None)` at runtime. Both swallow the apply error (`let _ = set_window_effects`). The underlying `window_vibrancy::apply_acrylic(hwnd, color)` returns `Result<(), Error>` and fails with `UnsupportedPlatformVersion` below Windows 10 v1809; it uses `DWMWA_SYSTEMBACKDROP_TYPE = DWMSBT_TRANSIENTWINDOW` on Windows 11 and `SetWindowCompositionAttribute` + `ACCENT_ENABLE_ACRYLICBLURBEHIND` otherwise.
 - On Windows 11 the **colour is ignored** — only the blur is applied. The tint must come from CSS on `html`/`body`, both transparent, with a semi-opaque layer inside.
 - The effect is clipped to the window shape, so a rounded window never shows a square blurred backdrop.
 - `Effects::Mica` needs a solid-ish background and is not the same look; acrylic is the one to use for a floating card.

@@ -17,6 +17,7 @@ const EMPTY_ZONE = 0.4;
 
 type Keybindings = { toggle_done: string; move_up: string; move_down: string };
 type Ui = { spellcheck: boolean };
+type WindowLook = { tint: string; tint_opacity: number; acrylic: boolean };
 
 export default function App() {
   const reduce = useReducedMotion();
@@ -64,6 +65,17 @@ export default function App() {
     invoke<Ui>("get_ui")
       .then((ui) => setSpellcheck(ui.spellcheck))
       .catch(() => {});
+    // Acrylic is the default look only once Rust reports it applied; otherwise solid.
+    invoke<WindowLook>("get_window_look")
+      .then((look) => {
+        const html = document.documentElement;
+        html.style.setProperty("--tint", look.tint);
+        html.style.setProperty("--tint-opacity", String(look.tint_opacity));
+        html.dataset.acrylic = look.acrylic ? "true" : "false";
+      })
+      .catch(() => {
+        document.documentElement.dataset.acrylic = "false";
+      });
   }, []);
 
   useEffect(() => {

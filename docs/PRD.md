@@ -193,12 +193,14 @@ Array order is the manual order. `priority` is 0 (none) to 3 and exists from v1 
 
 **6.7 Undo** Native textarea undo cannot span items. Implement one app-level history of list snapshots covering edits, splits, merges, deletes, checks and moves. A snapshot holds the Items and the Caret, and undo restores both; if the Caret's Item is gone, the Caret goes to the end of the last Item. Typing is grouped into one step until a 500 ms pause or a structural change. The newest 100 steps are kept and the oldest is dropped. A new change clears redo. The history survives a hide and a reopen on the same logical day, and clears when the logical day changes or a load arrives with no day key. Undo and redo are fixed keys (§5.1).
 
-**6.8 Config file** (`%APPDATA%\dot\config.toml` for a release build; a dev build reads `config.toml` at the repo root so it is edited beside the code. Created with commented defaults if missing, read at startup; restart to apply during development)
+**6.8 Config file** (`%APPDATA%\dot\config.toml` for a release build; a dev build reads the tracked `config.dev.toml` at the repo root so it is edited beside the code. Created with commented defaults from `src-tauri/config.template.toml` if missing, read at startup; restart to apply during development)
 
 | Key | Default |
 | --- | --- |
 | `window.width`, `window.height` | `560`, `420` |
 | `window.vertical_anchor` | `0.42` (the window's centre, as a fraction of the work area) |
+| `window.tint`, `window.tint_opacity` | `"#0e0e0f"`, `0.8` (card tint over acrylic; `#rrggbb` only, opacity clamped 0–1) |
+| `window.shadow` | `true` (cannot be turned off; the shadow is required for rounded corners) |
 | `shortcut.toggle` | `Alt+Shift+N` |
 | `keybindings.toggle_done`, `keybindings.move_up`, `keybindings.move_down` | `Ctrl+.`, `Alt+Up`, `Alt+Down` |
 | `behavior.run_mode` | from Phase 0 |
