@@ -13,7 +13,7 @@ The current phase and the questions still waiting on the owner. Update both in t
 | 4 — Editing engine | done, signed off 2026-12-01 | `phase(4): editing engine in memory` | in-memory only; no undo until Phase 6; check key from `[keybindings] toggle_done`; sign-off review fixes in `fix(4)` |
 | 5 — Persistence and logical days | done, signed off 2026-12-14 | `phase(5): persistence and logical days` | day files per logical day; corrupt files kept aside; 30-day prune; dev `days/` at the repo root |
 | 6 — Undo, redo and move | done, signed off 2026-12-14 | `phase(6): undo, redo and move` | app-level undo with 500 ms typing chunks and 100 steps; configurable move keys; fade, glide and reduced-motion snap |
-| 7 — Acrylic background | built, awaiting sign-off | `phase(7): acrylic background and rounded card` | acrylic + transparent rounded card; tint and shadow in config; dev/template config split |
+| 7 — Acrylic background | done, signed off 2026-12-22 | `phase(7): acrylic background and rounded card` | acrylic + transparent rounded card; tint and shadow in config; dev/template config split |
 | 8 — Priority and ordering | not started | — | one ordering implementation: priority groups, checked items sinking within their group |
 | 9 — History | not started | — | |
 
@@ -105,6 +105,8 @@ Verified: `cargo test` (53), `pnpm test` (68), `pnpm lint`, `pnpm exec tsc --noE
 The two-axis review found one timing risk: the acrylic flag was stored only after the window was built, so a cold page could read `false` before it was set; the builder now sets the effect at creation and the direct call only verifies support. The review also removed a duplicate warning and moved one reference note out of phase narration.
 
 Not verified here: the solid fallback on a machine without acrylic (the branch is only reachable when `apply_acrylic` returns an error), the look on varied wallpapers, and the owner checks from the spec. The dev config rename changed the owner's local `config.toml` to the tracked `config.dev.toml`. The owner's installed `%APPDATA%\dot\config.toml` is an older minimal file (no `[behavior]`, `[startup]` or new `[window]` keys), so it uses the defaults; it was restored after the measurements, and the autostart Run entry was turned off again after testing.
+
+Signed off by the owner on 2026-12-22. `tint_opacity = 1` gives a fully solid card over acrylic (the pre-Phase-7 dark look, now with rounded corners).
 
 ## Open questions
 
