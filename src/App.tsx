@@ -6,17 +6,29 @@ import { parseDay } from "./bridge";
 import { caretLine } from "./caret";
 import { matchesBinding } from "./keybindings";
 import { EASE, LIST_EXIT, LIST_MOVE } from "./motion";
-import { type Item, useList } from "./store";
+import { type Item, type Priority, useList } from "./store";
 
 const DEFAULT_CHECK_BINDING = "Ctrl+.";
 const DEFAULT_MOVE_UP = "Alt+Up";
 const DEFAULT_MOVE_DOWN = "Alt+Down";
+const DEFAULT_CYCLE_PRIORITY = "Alt+P";
 const CLICK_DEBOUNCE_MS = 400;
 /** In the right 40% of the Item width, a click checks; the rest edits. */
 const EMPTY_ZONE = 0.4;
+const PRIORITY_NAMES: Record<Priority, string> = {
+  0: "None",
+  1: "Low",
+  2: "Medium",
+  3: "High",
+};
 
-type Keybindings = { toggle_done: string; move_up: string; move_down: string };
-type Ui = { spellcheck: boolean };
+type Keybindings = {
+  toggle_done: string;
+  move_up: string;
+  move_down: string;
+  cycle_priority: string;
+};
+type Ui = { spellcheck: boolean; priority_theme: string; priority_circle: string };
 type WindowLook = { tint: string; tint_opacity: number; acrylic: boolean };
 
 export default function App() {
@@ -29,7 +41,10 @@ export default function App() {
   const [checkBinding, setCheckBinding] = useState(DEFAULT_CHECK_BINDING);
   const [moveUp, setMoveUp] = useState(DEFAULT_MOVE_UP);
   const [moveDown, setMoveDown] = useState(DEFAULT_MOVE_DOWN);
+  const [cyclePriorityKey, setCyclePriorityKey] = useState(DEFAULT_CYCLE_PRIORITY);
   const [spellcheck, setSpellcheck] = useState(false);
+  const [priorityTheme, setPriorityTheme] = useState("classic");
+  const [priorityCircle, setPriorityCircle] = useState("flat");
   const scrollRef = useRef<HTMLElement>(null);
   const thumbRef = useRef<HTMLDivElement>(null);
   const hideTimer = useRef<number | undefined>(undefined);
@@ -60,10 +75,15 @@ export default function App() {
         setCheckBinding(keys.toggle_done);
         setMoveUp(keys.move_up);
         setMoveDown(keys.move_down);
+        setCyclePriorityKey(keys.cycle_priority);
       })
       .catch(() => {});
     invoke<Ui>("get_ui")
-      .then((ui) => setSpellcheck(ui.spellcheck))
+      .then((ui) => {
+        setSpellcheck(ui.spellcheck);
+        setPriorityTheme(ui.priority_theme);
+        setPriorityCircle(ui.priority_circle);
+      })
       .catch(() => {});
     // Acrylic is the default look only once Rust reports it applied; otherwise solid.
     invoke<WindowLook>("get_window_look")
@@ -77,6 +97,13 @@ export default function App() {
         document.documentElement.dataset.acrylic = "false";
       });
   }, []);
+
+  // The selected Priority palette and circle style are data attributes on the window root.
+  useEffect(() => {
+    const html = document.documentElement;
+    html.dataset.priorityTheme = priorityTheme;
+    html.dataset.priorityCircle = priorityCircle;
+  }, [priorityTheme, priorityCircle]);
 
   useEffect(() => {
     let alive = true;
@@ -237,18 +264,27 @@ export default function App() {
         <div className="dot-list">
           {hydrated && (
             <AnimatePresence mode="popLayout" initial={false} custom={instant || reduce === true}>
-              {items.map((item) => (
-                <Row
-                  key={item.id}
-                  item={item}
-                  checkBinding={checkBinding}
-                  moveUp={moveUp}
-                  moveDown={moveDown}
-                  spellcheck={spellcheck}
-                  reduce={reduce}
-                  instant={instant}
-                />
-              ))}
+              {items.map((item, index) => {
+                const groupStart = index === 0 || items[index - 1].priority !== item.priority;
+                const groupEnd =
+                  index === items.length - 1 || items[index + 1].priority !== item.priority;
+                return (
+                  <Row
+                    key={item.id}
+                    item={item}
+                    checkBinding={checkBinding}
+                    moveUp={moveUp}
+                    moveDown={moveDown}
+                    cycleBinding={cyclePriorityKey}
+                    spellcheck={spellcheck}
+                    reduce={reduce}
+                    instant={instant}
+                    groupStart={groupStart}
+                    groupEnd={groupEnd}
+                    gapBefore={groupStart && index > 0}
+                  />
+                );
+              })}
             </AnimatePresence>
           )}
         </div>
@@ -268,17 +304,25 @@ function Row({
   checkBinding,
   moveUp,
   moveDown,
+  cycleBinding,
   spellcheck,
   reduce,
   instant,
+  groupStart,
+  groupEnd,
+  gapBefore,
 }: {
   item: Item;
   checkBinding: string;
   moveUp: string;
   moveDown: string;
+  cycleBinding: string;
   spellcheck: boolean;
   reduce: boolean | null;
   instant: boolean;
+  groupStart: boolean;
+  groupEnd: boolean;
+  gapBefore: boolean;
 }) {
   const ref = useRef<HTMLTextAreaElement>(null);
   const lastClick = useRef(-Infinity);
@@ -307,6 +351,11 @@ function Row({
 
   const onRowPointerDown = (event: React.PointerEvent<HTMLDivElement>) => {
     if (event.button !== 0) return;
+    // The Priority button cycles through its own click handler and never moves focus.
+    if ((event.target as Element).closest(".dot-priority")) {
+      lastClick.current = -Infinity;
+      return;
+    }
     // The checkbox button toggles through its own click handler.
     if ((event.target as Element).closest(".dot-check")) {
       lastClick.current = -Infinity;
@@ -343,6 +392,7 @@ function Row({
   };
 
   const onRowPointerMove = (event: React.PointerEvent<HTMLDivElement>) => {
+    if ((event.target as Element).closest(".dot-priority")) return;
     const zone = zoneAt(event.clientX, event.currentTarget);
     event.currentTarget.style.cursor =
       zone === "check" ? "pointer" : zone === "text" ? "text" : "default";
@@ -409,6 +459,13 @@ function Row({
       list.move(item.id, 1, el.selectionStart);
       return;
     }
+
+    if (matchesBinding(event.nativeEvent, cycleBinding)) {
+      event.preventDefault();
+      lastClick.current = -Infinity;
+      list.cyclePriority(item.id, el.selectionStart);
+      return;
+    }
   };
 
   const onPaste = (event: React.ClipboardEvent<HTMLTextAreaElement>) => {
@@ -426,8 +483,11 @@ function Row({
       variants={LIST_EXIT}
       exit="exit"
       transition={{ layout: { duration: reduce || instant ? 0 : LIST_MOVE, ease: EASE } }}
-      className="dot-item"
+      className={`dot-item${gapBefore ? " dot-item-gap" : ""}`}
       data-checked={item.done}
+      data-priority={item.priority}
+      data-group-start={groupStart}
+      data-group-end={groupEnd}
       onPointerDown={onRowPointerDown}
       onPointerMove={onRowPointerMove}
     >
@@ -467,6 +527,25 @@ function Row({
         }
         onPaste={onPaste}
       />
+      {item.text.trim() !== "" && (
+        <button
+          type="button"
+          tabIndex={-1}
+          className="dot-priority"
+          data-priority={item.priority}
+          aria-label={`Priority: ${PRIORITY_NAMES[item.priority]}`}
+          onPointerDown={(event) => event.stopPropagation()}
+          onMouseDown={(event) => event.preventDefault()}
+          onClick={() => {
+            lastClick.current = -Infinity;
+            const el = ref.current;
+            const caret = el && document.activeElement === el ? el.selectionStart : undefined;
+            useList.getState().cyclePriority(item.id, caret);
+          }}
+        >
+          <span className="dot-priority-dot" />
+        </button>
+      )}
     </motion.div>
   );
 }

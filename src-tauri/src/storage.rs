@@ -206,8 +206,11 @@ mod tests {
         first.priority = 2;
         first.created_at = "2026-12-13T09:00:00.123+02:00".into();
         first.updated_at = "2026-12-13T10:30:00Z".into();
-        let second = item("b", "call the plumber");
-        let items = vec![first, second];
+        let mut second = item("b", "call the plumber");
+        second.priority = 1;
+        let mut third = item("c", "ship the release");
+        third.priority = 3;
+        let items = vec![first, second, third];
 
         storage
             .save(day("2026-12-13"), &items)

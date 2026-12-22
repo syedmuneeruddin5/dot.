@@ -25,6 +25,8 @@ toggle_done = "Ctrl+."
 # Move the Item with the caret one slot up or down in the list.
 move_up = "Alt+Up"
 move_down = "Alt+Down"
+# Cycle the Item's Priority: None, Low, Medium, High, None.
+cycle_priority = "Alt+P"
 
 [behavior]
 # warm | cold | hybrid.
@@ -43,6 +45,10 @@ history_retention_days = 30
 show_tray_icon = true
 # WebView2's red spellcheck underline. Off for now.
 spellcheck = false
+# Priority colour theme: classic | alternate | twilight | ember.
+priority_theme = "classic"
+# Priority circle style: flat | satin | coin | coin-muted | coin-dark.
+priority_circle = "flat"
 
 [startup]
 # Start dot with Windows. Dev builds skip this so they never register target/debug.

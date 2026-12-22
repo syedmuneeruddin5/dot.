@@ -54,6 +54,36 @@
   --heading-color: #c2c2c6;
   --heading-tracking: 0.005em;
   --heading-gap: 8px;
+
+  --priority-size: 10px;
+  --priority-hit: 24px;
+  --priority-right: 16px;
+  --priority-gap: 10px;
+  --priority-tint: 4%;
+  --priority-dim: 0.65;
+  --priority-ring: 0.85;
+  --priority-hover-fill: rgba(255, 255, 255, 0.06);
+  --priority-high: #e57f85;
+  --priority-medium: #ccae63;
+  --priority-low: #82b68e;
+}
+
+html[data-priority-theme="alternate"] {
+  --priority-high: #b494da;
+  --priority-medium: #d99763;
+  --priority-low: #6ab4ad;
+}
+
+html[data-priority-theme="twilight"] {
+  --priority-high: #b592ff;
+  --priority-medium: #d29a63;
+  --priority-low: #62a8a0;
+}
+
+html[data-priority-theme="ember"] {
+  --priority-high: #f08072;
+  --priority-medium: #d9a35e;
+  --priority-low: #7f9ec2;
 }
 
 html,
@@ -109,6 +139,7 @@ html[data-acrylic="true"] #root {
 }
 
 .dot-item {
+  position: relative;
   display: flex;
   align-items: flex-start;
   gap: var(--row-gap);
@@ -117,13 +148,173 @@ html[data-acrylic="true"] #root {
   padding: var(--row-pad-y) 8px;
   /* Keep text inside the left 60%: 40% of the list width plus the 6.4px from the -8px margins. */
   padding-right: calc(40% + 6.4px);
-  border-radius: var(--row-radius);
+  border-radius: 0;
   cursor: default;
   user-select: none;
+  isolation: isolate;
+  transition: background-color 120ms ease;
 }
 
-.dot-item:hover {
+.dot-item[data-priority="1"] {
+  --priority-hue: var(--priority-low);
+}
+
+.dot-item[data-priority="2"] {
+  --priority-hue: var(--priority-medium);
+}
+
+.dot-item[data-priority="3"] {
+  --priority-hue: var(--priority-high);
+}
+
+.dot-item[data-priority="1"],
+.dot-item[data-priority="2"],
+.dot-item[data-priority="3"] {
+  background-color: color-mix(in srgb, var(--priority-hue) var(--priority-tint), transparent);
+}
+
+.dot-item[data-group-start="true"] {
+  border-top-left-radius: var(--row-radius);
+  border-top-right-radius: var(--row-radius);
+}
+
+.dot-item[data-group-end="true"] {
+  border-bottom-left-radius: var(--row-radius);
+  border-bottom-right-radius: var(--row-radius);
+}
+
+.dot-item-gap {
+  margin-top: var(--priority-gap);
+}
+
+/* The row hover tint sits over the group box tint and keeps its own 8px radius. */
+.dot-item::before {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: var(--row-radius);
   background: var(--row-hover);
+  content: "";
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 120ms ease;
+}
+
+.dot-item:hover::before {
+  opacity: 1;
+}
+
+.dot-priority {
+  position: absolute;
+  top: var(--row-pad-y);
+  right: var(--priority-right);
+  display: grid;
+  place-items: center;
+  width: var(--priority-hit);
+  height: var(--priority-hit);
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+  opacity: 0;
+  transition: opacity 120ms ease;
+}
+
+.dot-item:hover .dot-priority,
+.dot-item:has(.dot-text:focus) .dot-priority {
+  opacity: 1;
+}
+
+.dot-priority-dot {
+  display: block;
+  width: var(--priority-size);
+  height: var(--priority-size);
+  border-radius: 999px;
+  opacity: var(--priority-dim);
+  transition:
+    opacity 120ms ease,
+    background-color 120ms ease,
+    border-color 120ms ease,
+    box-shadow 120ms ease;
+}
+
+.dot-priority[data-priority="0"] .dot-priority-dot {
+  box-sizing: border-box;
+  border: 1.5px solid var(--check-stroke);
+  background: transparent;
+  opacity: var(--priority-ring);
+}
+
+.dot-priority:not([data-priority="0"]) .dot-priority-dot {
+  background: var(--priority-hue);
+}
+
+.dot-priority[data-priority="0"]:hover .dot-priority-dot {
+  border-color: var(--check-stroke-hover);
+  background: var(--priority-hover-fill);
+  opacity: 1;
+}
+
+.dot-priority:not([data-priority="0"]):hover .dot-priority-dot {
+  opacity: 1;
+}
+
+html[data-priority-circle="satin"] .dot-priority:not([data-priority="0"]) .dot-priority-dot {
+  background: linear-gradient(
+    145deg,
+    color-mix(in srgb, var(--priority-hue) 58%, #ffffff),
+    var(--priority-hue) 50%,
+    color-mix(in srgb, var(--priority-hue) 60%, #000000)
+  );
+  box-shadow: 0 1px 1.5px rgba(0, 0, 0, 0.4);
+}
+
+html[data-priority-circle="coin"] .dot-priority:not([data-priority="0"]) .dot-priority-dot,
+html[data-priority-circle="coin-muted"] .dot-priority:not([data-priority="0"]) .dot-priority-dot,
+html[data-priority-circle="coin-dark"] .dot-priority:not([data-priority="0"]) .dot-priority-dot {
+  --priority-base: var(--priority-hue);
+  position: relative;
+  background: linear-gradient(
+    140deg,
+    color-mix(in srgb, var(--priority-base) 35%, #ffffff),
+    var(--priority-base) 45%,
+    color-mix(in srgb, var(--priority-base) 45%, #000000)
+  );
+  box-shadow:
+    0 0 0 0.5px rgba(255, 255, 255, 0.22),
+    0 1px 1.5px rgba(0, 0, 0, 0.45);
+}
+
+html[data-priority-circle="coin-muted"] .dot-priority:not([data-priority="0"]) .dot-priority-dot {
+  --priority-base: color-mix(in srgb, var(--priority-hue) 68%, #8a8a8f);
+}
+
+html[data-priority-circle="coin-dark"] .dot-priority:not([data-priority="0"]) .dot-priority-dot {
+  --priority-base: color-mix(in srgb, var(--priority-hue) 55%, #0e0e0f);
+}
+
+html[data-priority-circle="coin"] .dot-priority:not([data-priority="0"]) .dot-priority-dot::after,
+html[data-priority-circle="coin-muted"]
+  .dot-priority:not([data-priority="0"])
+  .dot-priority-dot::after,
+html[data-priority-circle="coin-dark"]
+  .dot-priority:not([data-priority="0"])
+  .dot-priority-dot::after {
+  position: absolute;
+  inset: 2px;
+  border-radius: 999px;
+  background: radial-gradient(circle at 50% 32%, #26262c, #101013 70%);
+  box-shadow: inset 0 1px 1px rgba(0, 0, 0, 0.65);
+  content: "";
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dot-item,
+  .dot-item::before,
+  .dot-priority,
+  .dot-priority-dot {
+    transition: none;
+  }
 }
 
 .dot-check {

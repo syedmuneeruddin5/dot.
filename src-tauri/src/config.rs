@@ -98,6 +98,7 @@ pub struct Keybindings {
     pub toggle_done: String,
     pub move_up: String,
     pub move_down: String,
+    pub cycle_priority: String,
 }
 
 impl Default for Keybindings {
@@ -106,6 +107,7 @@ impl Default for Keybindings {
             toggle_done: "Ctrl+.".into(),
             move_up: "Alt+Up".into(),
             move_down: "Alt+Down".into(),
+            cycle_priority: "Alt+P".into(),
         }
     }
 }
@@ -139,6 +141,10 @@ pub struct Ui {
     pub show_tray_icon: bool,
     /// WebView2's red underline; off because it fights the quiet look.
     pub spellcheck: bool,
+    /// Priority colour theme: classic | alternate | twilight | ember.
+    pub priority_theme: String,
+    /// Priority circle style: flat | satin | coin | coin-muted | coin-dark.
+    pub priority_circle: String,
 }
 
 impl Default for Ui {
@@ -146,6 +152,8 @@ impl Default for Ui {
         Self {
             show_tray_icon: true,
             spellcheck: false,
+            priority_theme: "classic".into(),
+            priority_circle: "flat".into(),
         }
     }
 }
@@ -328,11 +336,46 @@ fn validate(config: &mut Config, notes: &mut Vec<String>) {
             &mut config.keybindings.move_down,
             &bindings.move_down,
         ),
+        (
+            "cycle_priority",
+            &mut config.keybindings.cycle_priority,
+            &bindings.cycle_priority,
+        ),
     ] {
         if value.trim().is_empty() {
             notes.push(format!("keybindings.{name} is empty; using {fallback}"));
             *value = fallback.clone();
         }
+    }
+
+    let theme = config.ui.priority_theme.trim().to_ascii_lowercase();
+    if matches!(
+        theme.as_str(),
+        "classic" | "alternate" | "twilight" | "ember"
+    ) {
+        config.ui.priority_theme = theme;
+    } else {
+        notes.push(format!(
+            "ui.priority_theme {:?} is not classic, alternate, twilight or ember; using {}",
+            config.ui.priority_theme,
+            Ui::default().priority_theme
+        ));
+        config.ui.priority_theme = Ui::default().priority_theme;
+    }
+
+    let circle = config.ui.priority_circle.trim().to_ascii_lowercase();
+    if matches!(
+        circle.as_str(),
+        "flat" | "satin" | "coin" | "coin-muted" | "coin-dark"
+    ) {
+        config.ui.priority_circle = circle;
+    } else {
+        notes.push(format!(
+            "ui.priority_circle {:?} is not flat, satin, coin, coin-muted or coin-dark; using {}",
+            config.ui.priority_circle,
+            Ui::default().priority_circle
+        ));
+        config.ui.priority_circle = Ui::default().priority_circle;
     }
 
     if Mode::parse(&config.behavior.run_mode).is_none() {
@@ -565,6 +608,61 @@ mod tests {
         validate(&mut config, &mut notes);
 
         assert_eq!(config.behavior.history_retention_days, 30);
+        assert_eq!(notes.len(), 1);
+    }
+
+    #[test]
+    fn priority_defaults_match_the_agreed_initial_values() {
+        let config = Config::default();
+
+        assert_eq!(config.keybindings.cycle_priority, "Alt+P");
+        assert_eq!(config.ui.priority_theme, "classic");
+        assert_eq!(config.ui.priority_circle, "flat");
+    }
+
+    #[test]
+    fn an_empty_cycle_priority_falls_back() {
+        let mut config = Config::default();
+        config.keybindings.cycle_priority = " ".into();
+        let mut notes = Vec::new();
+
+        validate(&mut config, &mut notes);
+
+        assert_eq!(config.keybindings.cycle_priority, "Alt+P");
+        assert_eq!(notes.len(), 1);
+    }
+
+    #[test]
+    fn priority_theme_is_case_insensitive_and_unknown_falls_back() {
+        let mut config = Config::default();
+        config.ui.priority_theme = " Twilight ".into();
+        let mut notes = Vec::new();
+
+        validate(&mut config, &mut notes);
+
+        assert_eq!(config.ui.priority_theme, "twilight");
+        assert!(notes.is_empty());
+
+        config.ui.priority_theme = "peony".into();
+        validate(&mut config, &mut notes);
+        assert_eq!(config.ui.priority_theme, "classic");
+        assert_eq!(notes.len(), 1);
+    }
+
+    #[test]
+    fn priority_circle_is_case_insensitive_and_unknown_falls_back() {
+        let mut config = Config::default();
+        config.ui.priority_circle = "Coin-Muted".into();
+        let mut notes = Vec::new();
+
+        validate(&mut config, &mut notes);
+
+        assert_eq!(config.ui.priority_circle, "coin-muted");
+        assert!(notes.is_empty());
+
+        config.ui.priority_circle = "gloss".into();
+        validate(&mut config, &mut notes);
+        assert_eq!(config.ui.priority_circle, "flat");
         assert_eq!(notes.len(), 1);
     }
 }

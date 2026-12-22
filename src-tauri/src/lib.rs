@@ -115,7 +115,7 @@ pub fn run() {
             let config = app.state::<Config>();
             let mode = config.mode();
             log::info!(
-                "starting mode={} window={}x{} anchor={} tint={} tint_opacity={} shadow={} shortcut={:?} check={:?} tray={} spellcheck={} autostart={} level={level} console={console}",
+                "starting mode={} window={}x{} anchor={} tint={} tint_opacity={} shadow={} shortcut={:?} check={:?} cycle_priority={:?} priority_theme={} priority_circle={} tray={} spellcheck={} autostart={} level={level} console={console}",
                 mode.name(),
                 config.window.width,
                 config.window.height,
@@ -125,6 +125,9 @@ pub fn run() {
                 config.window.shadow,
                 config.shortcut.toggle,
                 config.keybindings.toggle_done,
+                config.keybindings.cycle_priority,
+                config.ui.priority_theme,
+                config.ui.priority_circle,
                 config.ui.show_tray_icon,
                 config.ui.spellcheck,
                 config.startup.launch_at_login,

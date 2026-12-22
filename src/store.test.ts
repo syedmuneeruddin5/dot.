@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { type Item, useList } from "./store";
+import { type Item, type Priority, useList } from "./store";
 
 /** Seeds the store with fixed ids so caret offsets can be asserted. */
 function seed(...texts: string[]): Item[] {
@@ -14,6 +14,22 @@ function seed(...texts: string[]): Item[] {
   useList.setState({ items, focus: null });
   return items;
 }
+
+/** Seeds ordered Items with fixed ids and explicit Priority and checked state. */
+function seedWith(entries: Array<[text: string, priority?: Priority, done?: boolean]>): Item[] {
+  const items = entries.map(([text, priority = 0, done = false], index) => ({
+    id: `item-${index}`,
+    text,
+    done,
+    priority,
+    createdAt: "2026-12-01T00:00:00.000Z",
+    updatedAt: "2026-12-01T00:00:00.000Z",
+  }));
+  useList.setState({ items, focus: null });
+  return items;
+}
+
+const priorities = () => useList.getState().items.map((item) => item.priority);
 
 const texts = () => useList.getState().items.map((item) => item.text);
 
@@ -497,5 +513,348 @@ describe("day boundary", () => {
     useList.getState().undo();
 
     expect(texts()).toEqual(["gone"]);
+  });
+});
+
+describe("priority ordering on load", () => {
+  it("sorts High to None, unchecked before checked, stable inside equal states and drops blanks", () => {
+    const loaded = seedWith([
+      ["low", 1],
+      ["high", 3],
+      ["none", 0],
+      ["medium done", 2, true],
+      ["medium", 2],
+      ["high done", 3, true],
+      ["   ", 3],
+      ["high second", 3],
+    ]);
+
+    useList.getState().loadDay(loaded);
+
+    expect(texts()).toEqual([
+      "high",
+      "high second",
+      "high done",
+      "medium",
+      "medium done",
+      "low",
+      "none",
+    ]);
+  });
+
+  it("puts unchecked before checked inside one Priority even when the file is reversed", () => {
+    const loaded = seedWith([
+      ["done", 2, true],
+      ["open", 2],
+    ]);
+
+    useList.getState().loadDay(loaded);
+
+    expect(texts()).toEqual(["open", "done"]);
+  });
+});
+
+describe("priority toggle landing", () => {
+  it("sinks a checked Item to the bottom of its group's checked part and keeps its Priority", () => {
+    const [a, , c] = seedWith([
+      ["a", 3],
+      ["b", 3],
+      ["c", 3, true],
+      ["d", 2],
+    ]);
+
+    useList.getState().toggle(a.id, 1);
+
+    expect(texts()).toEqual(["b", "c", "a", "d"]);
+    expect(priorities()).toEqual([3, 3, 3, 2]);
+    expect(useList.getState().items[2].done).toBe(true);
+
+    useList.getState().undo();
+    expect(texts()).toEqual(["a", "b", "c", "d"]);
+    expect(useList.getState().items[0].done).toBe(false);
+    expect(useList.getState().focus).toEqual({ id: a.id, offset: 1 });
+    expect(c.done).toBe(true);
+  });
+
+  it("returns an unchecked Item to the bottom of its group's unchecked part", () => {
+    const [, , c] = seedWith([
+      ["a", 3],
+      ["b", 3, true],
+      ["c", 3, true],
+      ["d", 2],
+    ]);
+
+    useList.getState().toggle(c.id, 0);
+
+    expect(texts()).toEqual(["a", "c", "b", "d"]);
+    expect(priorities()).toEqual([3, 3, 3, 2]);
+    expect(useList.getState().items[1].done).toBe(false);
+  });
+
+  it("puts a checked None Item at the end of the list", () => {
+    const [a] = seedWith([
+      ["b", 1],
+      ["c", 0, true],
+      ["a", 0],
+    ]);
+
+    useList.getState().toggle(a.id, 0);
+
+    expect(texts()).toEqual(["b", "c", "a"]);
+  });
+});
+
+describe("priority cycle", () => {
+  it("cycles None, Low, Medium, High, None and each cycle is one undo step", () => {
+    const [item] = seedWith([["a", 0]]);
+
+    for (const expected of [1, 2, 3, 0]) {
+      useList.getState().cyclePriority(item.id);
+      expect(priorities()).toEqual([expected]);
+    }
+
+    for (const expected of [3, 2, 1, 0]) {
+      useList.getState().undo();
+      expect(priorities()).toEqual([expected]);
+    }
+  });
+
+  it("lands at the bottom of the matching part of its new group and keeps the caret", () => {
+    const [h] = seedWith([
+      ["high", 3],
+      ["medium", 2],
+      ["medium done", 2, true],
+      ["low", 1],
+      ["none", 0],
+    ]);
+
+    useList.getState().cyclePriority(h.id, 2);
+
+    expect(texts()).toEqual(["medium", "medium done", "low", "none", "high"]);
+    expect(priorities()).toEqual([2, 2, 1, 0, 0]);
+    expect(useList.getState().focus).toBeNull();
+
+    useList.getState().undo();
+    expect(texts()).toEqual(["high", "medium", "medium done", "low", "none"]);
+    expect(priorities()).toEqual([3, 2, 2, 1, 0]);
+    expect(useList.getState().focus).toEqual({ id: h.id, offset: 2 });
+  });
+
+  it("lands a checked Item at the bottom of its new group's checked part", () => {
+    const items = seedWith([
+      ["high", 3],
+      ["high done", 3, true],
+      ["medium done", 2, true],
+    ]);
+    const checked = items[2];
+
+    useList.getState().cyclePriority(checked.id, 0);
+
+    expect(texts()).toEqual(["high", "high done", "medium done"]);
+    expect(priorities()).toEqual([3, 3, 3]);
+    expect(useList.getState().items[2].done).toBe(true);
+  });
+
+  it("ignores a blank or missing Item and records no undo step", () => {
+    const loaded = seedWith([
+      ["", 0],
+      ["  ", 2],
+      ["keep", 1],
+    ]);
+
+    useList.getState().cyclePriority(loaded[0].id, 0);
+    useList.getState().cyclePriority(loaded[1].id, 0);
+    useList.getState().cyclePriority("missing", 0);
+    useList.getState().undo();
+
+    expect(texts()).toEqual(["", "  ", "keep"]);
+    expect(priorities()).toEqual([0, 2, 1]);
+  });
+
+  it("ends a typing burst and undoes as its own step", () => {
+    const [item] = seedWith([["a", 0]]);
+
+    useList.getState().setText(item.id, "ab", 0, 2);
+    useList.getState().cyclePriority(item.id, 2);
+    useList.getState().undo();
+
+    expect(texts()).toEqual(["ab"]);
+    expect(priorities()).toEqual([0]);
+
+    useList.getState().undo();
+    expect(texts()).toEqual(["a"]);
+  });
+});
+
+describe("split and paste landing", () => {
+  it("splits an unchecked Item directly below with the same Priority", () => {
+    seedWith([
+      ["high", 3],
+      ["xy", 2],
+      ["tail", 0],
+    ]);
+    const source = useList.getState().items[1];
+
+    useList.getState().split(source.id, 1);
+
+    const state = useList.getState();
+    expect(texts()).toEqual(["high", "x", "y", "tail"]);
+    expect(priorities()).toEqual([3, 2, 2, 0]);
+    expect(state.items[2].done).toBe(false);
+    expect(state.focus).toEqual({ id: state.items[2].id, offset: 0 });
+  });
+
+  it("lands a new Item from a checked source at the bottom of the unchecked part", () => {
+    const [, , source] = seedWith([
+      ["high", 3],
+      ["open", 2],
+      ["xy", 2, true],
+      ["done", 2, true],
+      ["tail", 0],
+    ]);
+
+    useList.getState().split(source.id, 1);
+
+    const state = useList.getState();
+    expect(texts()).toEqual(["high", "open", "y", "x", "done", "tail"]);
+    expect(priorities()).toEqual([3, 2, 2, 2, 2, 0]);
+    expect(state.items[1].done).toBe(false);
+    expect(state.items[2].done).toBe(false);
+    expect(state.items[3].done).toBe(true);
+    expect(state.items[2].priority).toBe(2);
+    expect(state.focus).toEqual({ id: state.items[2].id, offset: 0 });
+  });
+
+  it("puts a checked source's new Item at the start of the group when no unchecked part exists", () => {
+    const [source] = seedWith([
+      ["xy", 2, true],
+      ["done", 2, true],
+    ]);
+
+    useList.getState().split(source.id, 1);
+
+    expect(texts()).toEqual(["y", "x", "done"]);
+    expect(useList.getState().items[0].done).toBe(false);
+    expect(useList.getState().items[1].done).toBe(true);
+  });
+
+  it("inherits Priority and lands by the same rule for multi-line paste", () => {
+    const [, , source] = seedWith([
+      ["high", 3],
+      ["open", 2],
+      ["ab", 2, true],
+      ["done", 2, true],
+      ["tail", 0],
+    ]);
+
+    useList.getState().paste(source.id, "one\ntwo", 1, 1);
+
+    const state = useList.getState();
+    expect(texts()).toEqual(["high", "open", "twob", "aone", "done", "tail"]);
+    expect(priorities()).toEqual([3, 2, 2, 2, 2, 0]);
+    expect(state.items[2].done).toBe(false);
+    expect(state.items[3].done).toBe(true);
+    expect(state.focus).toEqual({ id: state.items[2].id, offset: 3 });
+  });
+
+  it("inserts pasted lines directly below an unchecked source with the same Priority", () => {
+    const [, source] = seedWith([
+      ["high", 3],
+      ["ab", 2],
+      ["tail", 0],
+    ]);
+
+    useList.getState().paste(source.id, "one\ntwo", 1, 1);
+
+    expect(texts()).toEqual(["high", "aone", "twob", "tail"]);
+    expect(priorities()).toEqual([3, 2, 2, 0]);
+    expect(useList.getState().items[1].done).toBe(false);
+    expect(useList.getState().items[2].done).toBe(false);
+  });
+});
+
+describe("priority move", () => {
+  it("swaps within a section and keeps both Priorities", () => {
+    const [, second] = seedWith([
+      ["one", 2],
+      ["two", 2],
+    ]);
+
+    useList.getState().move(second.id, -1, 2);
+
+    expect(texts()).toEqual(["two", "one"]);
+    expect(priorities()).toEqual([2, 2]);
+    expect(useList.getState().focus).toEqual({ id: second.id, offset: 2 });
+
+    useList.getState().undo();
+    expect(texts()).toEqual(["one", "two"]);
+  });
+
+  it("adopts the neighbour's Priority across a group edge while the neighbour keeps its own", () => {
+    const [, medium] = seedWith([
+      ["high", 3],
+      ["medium", 2],
+      ["low", 1],
+    ]);
+
+    useList.getState().move(medium.id, -1, 3);
+
+    expect(texts()).toEqual(["medium", "high", "low"]);
+    expect(priorities()).toEqual([3, 3, 1]);
+    expect(useList.getState().items[0].id).toBe(medium.id);
+    expect(useList.getState().focus).toEqual({ id: medium.id, offset: 3 });
+
+    useList.getState().undo();
+    expect(texts()).toEqual(["high", "medium", "low"]);
+    expect(priorities()).toEqual([3, 2, 1]);
+
+    useList.getState().redo();
+    expect(priorities()).toEqual([3, 3, 1]);
+  });
+
+  it("does nothing across the checked unchecked boundary inside one group", () => {
+    const [open, done] = seedWith([
+      ["open", 2],
+      ["done", 2, true],
+    ]);
+
+    useList.getState().move(open.id, 1, 0);
+    useList.getState().move(done.id, -1, 0);
+
+    expect(texts()).toEqual(["open", "done"]);
+    expect(useList.getState().items.map((item) => item.done)).toEqual([false, true]);
+    useList.getState().undo();
+    expect(texts()).toEqual(["open", "done"]);
+  });
+
+  it("ignores a group-edge move that would put checked above unchecked", () => {
+    const [high] = seedWith([
+      ["high", 3],
+      ["medium done", 2, true],
+    ]);
+
+    useList.getState().move(high.id, 1, 0);
+
+    expect(texts()).toEqual(["high", "medium done"]);
+    expect(priorities()).toEqual([3, 2]);
+    expect(useList.getState().items[0].done).toBe(false);
+    useList.getState().undo();
+    expect(texts()).toEqual(["high", "medium done"]);
+  });
+
+  it("glides on reorder and snaps on undo and redo", () => {
+    const [high] = seedWith([
+      ["high", 3],
+      ["low", 1],
+    ]);
+
+    useList.getState().cyclePriority(high.id, 0);
+    expect(useList.getState().instant).toBe(false);
+
+    useList.getState().undo();
+    expect(useList.getState().instant).toBe(true);
+
+    useList.getState().redo();
+    expect(useList.getState().instant).toBe(true);
   });
 });

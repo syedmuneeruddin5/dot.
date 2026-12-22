@@ -1,7 +1,7 @@
 import { create } from "zustand";
 import { mergeText, pasteToItems, splitAt } from "./editing";
 
-/** 0 = none, 1–3 = red, yellow, green (Phase 8). Stored from v1 so no migration is needed. */
+/** 0 = None, 1 = Low, 2 = Medium, 3 = High. Stored from v1 so no migration is needed. */
 export type Priority = 0 | 1 | 2 | 3;
 
 /** The §6.6 Item, in memory only until Phase 5. */
@@ -40,6 +40,36 @@ let liveCaret: FocusRequest = null;
 function makeItem(text = ""): Item {
   const at = stamp();
   return { id: crypto.randomUUID(), text, done: false, priority: 0, createdAt: at, updatedAt: at };
+}
+
+/** Display order: higher Priority first, unchecked before checked; equal Items keep their order. */
+function byDisplayOrder(a: Item, b: Item): number {
+  return b.priority - a.priority || Number(a.done) - Number(b.done);
+}
+
+function ordered(items: Item[]): Item[] {
+  return [...items].sort(byDisplayOrder);
+}
+
+/** True when the list already follows the display order. */
+function inOrder(items: Item[]): boolean {
+  return items.every((item, index) => index === 0 || byDisplayOrder(items[index - 1], item) <= 0);
+}
+
+/** The slot at the bottom of `item`'s Priority group and checked state. */
+function landingSlot(items: Item[], item: Item): number {
+  let last = -1;
+  for (let index = 0; index < items.length; index++) {
+    const other = items[index];
+    if (other.priority === item.priority && other.done === item.done) last = index;
+  }
+  if (last !== -1) return last + 1;
+  if (item.done) {
+    const end = items.findIndex((other) => other.priority < item.priority);
+    return end === -1 ? items.length : end;
+  }
+  const start = items.findIndex((other) => other.priority <= item.priority);
+  return start === -1 ? items.length : start;
 }
 
 function pushStep(stack: Snapshot[], step: Snapshot) {
@@ -88,6 +118,7 @@ type List = {
   remove: (id: string, caret?: number) => void;
   paste: (id: string, pasted: string, start: number, end: number) => void;
   toggle: (id: string, caret?: number) => void;
+  cyclePriority: (id: string, caret?: number) => void;
   move: (id: string, direction: -1 | 1, caret: number) => void;
   undo: () => void;
   redo: () => void;
@@ -146,10 +177,11 @@ export const useList = create<List>((set) => ({
 
       recordOnce({ items: state.items, focus: { id, offset: caret } });
       const { before, after } = splitAt(state.items[index].text, caret, end);
-      const created = makeItem(after);
+      const created = { ...makeItem(after), priority: state.items[index].priority };
       const items = [...state.items];
       items[index] = { ...items[index], text: before, updatedAt: stamp() };
-      items.splice(index + 1, 0, created);
+      if (!state.items[index].done) items.splice(index + 1, 0, created);
+      else items.splice(landingSlot(items, created), 0, created);
       const focus = { id: created.id, offset: 0 };
       liveCaret = focus;
       return { items, focus, instant: true };
@@ -198,10 +230,15 @@ export const useList = create<List>((set) => ({
       // Nothing changed, so no undo step and no cleared redo stack.
       if (lines.length === 1 && lines[0] === item.text) return {};
       recordOnce({ items: state.items, focus: { id, offset: start } });
-      const created = lines.slice(1).map((line) => makeItem(line));
+      const created = lines
+        .slice(1)
+        .map((line) => ({ ...makeItem(line), priority: item.priority }));
       const items = [...state.items];
       items[index] = { ...item, text: lines[0], updatedAt: stamp() };
-      items.splice(index + 1, 0, ...created);
+      if (created.length > 0) {
+        if (!item.done) items.splice(index + 1, 0, ...created);
+        else items.splice(landingSlot(items, created[0]), 0, ...created);
+      }
 
       const last = created.length > 0 ? created[created.length - 1] : items[index];
       const focus = { id: last.id, offset: last.text.length - after.length };
@@ -219,12 +256,27 @@ export const useList = create<List>((set) => ({
         focus: caret !== undefined ? { id, offset: caret } : (liveCaret ?? state.focus),
       });
       if (caret !== undefined) liveCaret = { id, offset: caret };
-      return {
-        items: state.items.map((entry) =>
-          entry.id === id ? { ...entry, done: !entry.done, updatedAt: stamp() } : entry,
-        ),
-        instant: false,
-      };
+      const updated = { ...item, done: !item.done, updatedAt: stamp() };
+      const rest = state.items.filter((entry) => entry.id !== id);
+      rest.splice(landingSlot(rest, updated), 0, updated);
+      return { items: rest, instant: false };
+    }),
+
+  cyclePriority: (id, caret) =>
+    set((state) => {
+      const item = state.items.find((entry) => entry.id === id);
+      if (!item || item.text.trim() === "") return {};
+
+      const priority = ((item.priority + 1) % 4) as Priority;
+      recordOnce({
+        items: state.items,
+        focus: caret !== undefined ? { id, offset: caret } : (liveCaret ?? state.focus),
+      });
+      if (caret !== undefined) liveCaret = { id, offset: caret };
+      const updated = { ...item, priority, updatedAt: stamp() };
+      const rest = state.items.filter((entry) => entry.id !== id);
+      rest.splice(landingSlot(rest, updated), 0, updated);
+      return { items: rest, instant: false };
     }),
 
   move: (id, direction, caret) =>
@@ -233,9 +285,22 @@ export const useList = create<List>((set) => ({
       const target = index + direction;
       if (index === -1 || target < 0 || target >= state.items.length) return {};
 
-      recordOnce({ items: state.items, focus: { id, offset: caret } });
+      const item = state.items[index];
+      const neighbour = state.items[target];
+      if (neighbour.priority === item.priority && neighbour.done !== item.done) {
+        return {};
+      }
+
+      const moved =
+        neighbour.priority === item.priority
+          ? item
+          : { ...item, priority: neighbour.priority, updatedAt: stamp() };
       const items = [...state.items];
-      [items[index], items[target]] = [items[target], items[index]];
+      items[index] = neighbour;
+      items[target] = moved;
+      if (!inOrder(items)) return {};
+
+      recordOnce({ items: state.items, focus: { id, offset: caret } });
       const focus = { id, offset: caret };
       liveCaret = focus;
       return { items, focus, instant: false };
@@ -284,7 +349,8 @@ export const useList = create<List>((set) => ({
       loadedDay = day;
     }
     const filled = items.filter((item) => item.text.trim() !== "");
-    set({ items: filled.length > 0 ? filled : [makeItem()], focus: null, instant: false });
+    const sorted = ordered(filled);
+    set({ items: sorted.length > 0 ? sorted : [makeItem()], focus: null, instant: false });
   },
 
   clearFocus: () => set({ focus: null }),

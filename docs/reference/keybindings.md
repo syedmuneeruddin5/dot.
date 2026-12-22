@@ -11,6 +11,7 @@ Checked 2026-11-30 on WebView2 157.
 | `Ctrl+.` | `.` |
 | `Alt+Up` | `ArrowUp` |
 | `Alt+Down` | `ArrowDown` |
+| `Alt+P` | `p` |
 | `Alt+Left` | `ArrowLeft` |
 | `Alt+Right` | `ArrowRight` |
 | `Ctrl+Space` | `" "` |
