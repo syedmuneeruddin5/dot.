@@ -1,7 +1,7 @@
 import { invoke } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { parseDay } from "./bridge";
 import { caretLine } from "./caret";
 import { matchesBinding } from "./keybindings";
@@ -347,9 +347,35 @@ function Row({
   gapBefore: boolean;
 }) {
   const ref = useRef<HTMLTextAreaElement>(null);
+  const checkRef = useRef<HTMLButtonElement>(null);
   const lastClick = useRef(-Infinity);
   const caret = useRef(0);
+  const restoreFocus = useRef<(() => void) | null>(null);
   const focus = useList((state) => state.focus);
+
+  // A row move blurs its focused control; put focus and the selection back after the DOM moves.
+  useLayoutEffect(() => {
+    const restore = restoreFocus.current;
+    if (!restore) return;
+    restoreFocus.current = null;
+    restore();
+  });
+
+  const keepFocus = () => {
+    const el = ref.current;
+    const check = checkRef.current;
+    const active = document.activeElement;
+    if (active === el && el) {
+      const start = el.selectionStart;
+      const end = el.selectionEnd;
+      restoreFocus.current = () => {
+        el.focus();
+        el.setSelectionRange(start, end);
+      };
+    } else if (active === check && check) {
+      restoreFocus.current = () => check.focus();
+    }
+  };
 
   // The store asks for a caret; this puts it there, scrolls it into view and clears the ask.
   useEffect(() => {
@@ -467,7 +493,10 @@ function Row({
     if (matchesBinding(event.nativeEvent, checkBinding)) {
       event.preventDefault();
       lastClick.current = -Infinity;
-      list.toggle(item.id, el.selectionStart);
+      if (item.text.trim() !== "") {
+        keepFocus();
+        list.toggle(item.id, el.selectionStart);
+      }
       return;
     }
 
@@ -485,7 +514,10 @@ function Row({
     if (matchesBinding(event.nativeEvent, cycleBinding)) {
       event.preventDefault();
       lastClick.current = -Infinity;
-      list.cyclePriority(item.id, el.selectionStart);
+      if (item.text.trim() !== "") {
+        keepFocus();
+        list.cyclePriority(item.id, el.selectionStart);
+      }
       return;
     }
   };
@@ -515,6 +547,7 @@ function Row({
     >
       {/* biome-ignore lint/a11y/useSemanticElements: the box holds the design's SVG check mark; role + aria-checked keep it a checkbox */}
       <button
+        ref={checkRef}
         type="button"
         role="checkbox"
         aria-checked={item.done}
@@ -523,7 +556,10 @@ function Row({
         className="dot-check"
         onClick={() => {
           lastClick.current = -Infinity;
-          useList.getState().toggle(item.id);
+          if (item.text.trim() !== "") {
+            keepFocus();
+            useList.getState().toggle(item.id);
+          }
         }}
       >
         <CheckMark />
@@ -562,6 +598,7 @@ function Row({
             lastClick.current = -Infinity;
             const el = ref.current;
             const caret = el && document.activeElement === el ? el.selectionStart : undefined;
+            keepFocus();
             useList.getState().cyclePriority(item.id, caret);
           }}
         >
