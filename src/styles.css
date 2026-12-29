@@ -385,6 +385,22 @@ html[data-priority-circle="coin-dark"]
   color: var(--done-text);
 }
 
+/* Preview-only status: small, out of the way, never intercepts the pointer. */
+.dot-preview-status {
+  position: fixed;
+  right: 12px;
+  bottom: 8px;
+  z-index: 2;
+  color: var(--done-text);
+  font-size: 10px;
+  line-height: 1;
+  letter-spacing: 0.02em;
+  opacity: 0.8;
+  pointer-events: none;
+  white-space: nowrap;
+  user-select: none;
+}
+
 /* Shown only while scrolling, then fades. The native bar is hidden. */
 .dot-scrollbar {
   position: fixed;

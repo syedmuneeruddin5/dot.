@@ -27,6 +27,8 @@ const PRIORITY_NAMES: Record<Priority, string> = {
 
 const nextInCycle = (values: string[], current: string) =>
   values[(values.indexOf(current) + 1) % values.length];
+const previewLabel = (value: string) =>
+  value.replace(/-/g, " ").replace(/\b\w/g, (letter) => letter.toUpperCase());
 
 type Keybindings = {
   toggle_done: string;
@@ -312,6 +314,9 @@ export default function App() {
         animate={{ opacity: scrolling ? 1 : 0 }}
         transition={{ duration: 0.2, ease: "easeOut" }}
       />
+      <div className="dot-preview-status" aria-live="polite">
+        Theme: {previewLabel(priorityTheme)} · Circle: {previewLabel(priorityCircle)}
+      </div>
     </>
   );
 }
