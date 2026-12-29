@@ -14,7 +14,7 @@ The current phase and the questions still waiting on the owner. Update both in t
 | 5 — Persistence and logical days | done, signed off 2026-12-14 | `phase(5): persistence and logical days` | day files per logical day; corrupt files kept aside; 30-day prune; dev `days/` at the repo root |
 | 6 — Undo, redo and move | done, signed off 2026-12-14 | `phase(6): undo, redo and move` | app-level undo with 500 ms typing chunks and 100 steps; configurable move keys; fade, glide and reduced-motion snap |
 | 7 — Acrylic background | done, signed off 2026-12-22 | `phase(7): acrylic background and rounded card` | acrylic + transparent rounded card; tint and shadow in config; dev/template config split |
-| 8 — Priority and ordering | built, awaiting sign-off | `phase(8): priority and ordering` | priorities 0–3, one display order, group boxes, circle styles and themes in config |
+| 8 - Priority and ordering | done, signed off 2026-12-30 | `phase(8): priority and ordering` | priorities 0-3, one display order, group boxes, circle styles and themes in config |
 | 9 — History | not started | — | |
 
 ## Phase 1 outcome
@@ -117,6 +117,8 @@ Verified: `pnpm test` (90), `pnpm lint`, `pnpm exec tsc --noEmit`, `pnpm build`,
 Group boxes are drawn as contiguous row tints with radius on the group's first and last rows, not as separate wrapper elements, so React keys, focus and Caret survive moves between groups. The two-axis review unified the display-order comparator and added an `instant` motion assertion; the storage round-trip test now covers Priority 1, 2 and 3.
 
 Not verified here: the owner checks from the spec - circle click and `Alt+P` on checked, unchecked and blank Items; check, uncheck and cycle landing across groups; split and paste from checked and unchecked Items; moves within groups, across group edges and into walls; undo after each; all three circle styles and three themes by editing config and restarting; 10px gaps, group boxes, 8px hover radius, circle position, None ring, checked retention, reduced motion, and Caret/focus retention on circle clicks. Doc edits for `PRD.md`, `DESIGN.md` and `GLOSSARY.md` are applied.
+
+Signed off by the owner on 2026-12-30.
 
 ## Open questions
 
