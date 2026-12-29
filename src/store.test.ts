@@ -517,7 +517,7 @@ describe("day boundary", () => {
 });
 
 describe("priority ordering on load", () => {
-  it("sorts High to None, unchecked before checked, stable inside equal states and drops blanks", () => {
+  it("sorts None, High, Medium, Low, unchecked before checked, stable inside equal states and drops blanks", () => {
     const loaded = seedWith([
       ["low", 1],
       ["high", 3],
@@ -532,13 +532,13 @@ describe("priority ordering on load", () => {
     useList.getState().loadDay(loaded);
 
     expect(texts()).toEqual([
+      "none",
       "high",
       "high second",
       "high done",
       "medium",
       "medium done",
       "low",
-      "none",
     ]);
   });
 
@@ -555,7 +555,7 @@ describe("priority ordering on load", () => {
 });
 
 describe("priority toggle landing", () => {
-  it("sinks a checked Item to the bottom of its group's checked part and keeps its Priority", () => {
+  it("puts a checked Item at the top of its group's checked part and keeps its Priority", () => {
     const [a, , c] = seedWith([
       ["a", 3],
       ["b", 3],
@@ -565,9 +565,9 @@ describe("priority toggle landing", () => {
 
     useList.getState().toggle(a.id, 1);
 
-    expect(texts()).toEqual(["b", "c", "a", "d"]);
+    expect(texts()).toEqual(["b", "a", "c", "d"]);
     expect(priorities()).toEqual([3, 3, 3, 2]);
-    expect(useList.getState().items[2].done).toBe(true);
+    expect(useList.getState().items[1].done).toBe(true);
 
     useList.getState().undo();
     expect(texts()).toEqual(["a", "b", "c", "d"]);
@@ -591,16 +591,16 @@ describe("priority toggle landing", () => {
     expect(useList.getState().items[1].done).toBe(false);
   });
 
-  it("puts a checked None Item at the end of the list", () => {
+  it("puts a checked None Item at the top of the None group's checked part", () => {
     const [a] = seedWith([
-      ["b", 1],
-      ["c", 0, true],
       ["a", 0],
+      ["b", 0],
+      ["c", 0, true],
     ]);
 
     useList.getState().toggle(a.id, 0);
 
-    expect(texts()).toEqual(["b", "c", "a"]);
+    expect(texts()).toEqual(["b", "a", "c"]);
   });
 });
 
@@ -620,27 +620,27 @@ describe("priority cycle", () => {
   });
 
   it("lands at the bottom of the matching part of its new group and keeps the caret", () => {
-    const [h] = seedWith([
+    const [none] = seedWith([
+      ["none", 0],
       ["high", 3],
       ["medium", 2],
       ["medium done", 2, true],
       ["low", 1],
-      ["none", 0],
     ]);
 
-    useList.getState().cyclePriority(h.id, 2);
+    useList.getState().cyclePriority(none.id, 2);
 
-    expect(texts()).toEqual(["medium", "medium done", "low", "none", "high"]);
-    expect(priorities()).toEqual([2, 2, 1, 0, 0]);
+    expect(texts()).toEqual(["high", "medium", "medium done", "low", "none"]);
+    expect(priorities()).toEqual([3, 2, 2, 1, 1]);
     expect(useList.getState().focus).toBeNull();
 
     useList.getState().undo();
-    expect(texts()).toEqual(["high", "medium", "medium done", "low", "none"]);
-    expect(priorities()).toEqual([3, 2, 2, 1, 0]);
-    expect(useList.getState().focus).toEqual({ id: h.id, offset: 2 });
+    expect(texts()).toEqual(["none", "high", "medium", "medium done", "low"]);
+    expect(priorities()).toEqual([0, 3, 2, 2, 1]);
+    expect(useList.getState().focus).toEqual({ id: none.id, offset: 2 });
   });
 
-  it("lands a checked Item at the bottom of its new group's checked part", () => {
+  it("lands a checked Item at the top of its new group's checked part", () => {
     const items = seedWith([
       ["high", 3],
       ["high done", 3, true],
@@ -650,9 +650,9 @@ describe("priority cycle", () => {
 
     useList.getState().cyclePriority(checked.id, 0);
 
-    expect(texts()).toEqual(["high", "high done", "medium done"]);
+    expect(texts()).toEqual(["high", "medium done", "high done"]);
     expect(priorities()).toEqual([3, 3, 3]);
-    expect(useList.getState().items[2].done).toBe(true);
+    expect(useList.getState().items[1].done).toBe(true);
   });
 
   it("ignores a blank or missing Item and records no undo step", () => {
@@ -812,7 +812,7 @@ describe("priority move", () => {
     expect(priorities()).toEqual([3, 3, 1]);
   });
 
-  it("does nothing across the checked unchecked boundary inside one group", () => {
+  it("does nothing across the checked unchecked boundary when no next group exists", () => {
     const [open, done] = seedWith([
       ["open", 2],
       ["done", 2, true],
@@ -825,6 +825,49 @@ describe("priority move", () => {
     expect(useList.getState().items.map((item) => item.done)).toEqual([false, true]);
     useList.getState().undo();
     expect(texts()).toEqual(["open", "done"]);
+  });
+
+  it("moves an unchecked Item down past its checked part into the next group", () => {
+    const [, open, done] = seedWith([
+      ["a", 3],
+      ["b", 3],
+      ["c", 3, true],
+      ["d", 2],
+      ["e", 2],
+    ]);
+
+    useList.getState().move(open.id, 1, 1);
+
+    expect(texts()).toEqual(["a", "c", "b", "d", "e"]);
+    expect(priorities()).toEqual([3, 3, 2, 2, 2]);
+    expect(useList.getState().items.map((item) => item.done)).toEqual([
+      false,
+      true,
+      false,
+      false,
+      false,
+    ]);
+    expect(useList.getState().focus).toEqual({ id: open.id, offset: 1 });
+    expect(done.done).toBe(true);
+
+    useList.getState().undo();
+    expect(texts()).toEqual(["a", "b", "c", "d", "e"]);
+    expect(priorities()).toEqual([3, 3, 3, 2, 2]);
+  });
+
+  it("moves a checked Item up past its unchecked part into the previous group", () => {
+    const [medium, , done] = seedWith([
+      ["m", 2],
+      ["l1", 1],
+      ["l2", 1, true],
+    ]);
+
+    useList.getState().move(done.id, -1, 0);
+
+    expect(texts()).toEqual(["m", "l2", "l1"]);
+    expect(priorities()).toEqual([2, 2, 1]);
+    expect(useList.getState().items.map((item) => item.done)).toEqual([false, true, false]);
+    expect(medium.done).toBe(false);
   });
 
   it("ignores a group-edge move that would put checked above unchecked", () => {

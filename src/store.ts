@@ -42,9 +42,16 @@ function makeItem(text = ""): Item {
   return { id: crypto.randomUUID(), text, done: false, priority: 0, createdAt: at, updatedAt: at };
 }
 
-/** Display order: higher Priority first, unchecked before checked; equal Items keep their order. */
+/** Display rank of each stored Priority: None, High, Medium, Low. */
+const PRIORITY_RANK: Record<Priority, number> = { 0: 0, 3: 1, 2: 2, 1: 3 };
+
+function priorityRank(priority: Priority): number {
+  return PRIORITY_RANK[priority];
+}
+
+/** Display order: None, High, Medium, Low; unchecked before checked; equal Items keep their order. */
 function byDisplayOrder(a: Item, b: Item): number {
-  return b.priority - a.priority || Number(a.done) - Number(b.done);
+  return priorityRank(a.priority) - priorityRank(b.priority) || Number(a.done) - Number(b.done);
 }
 
 function ordered(items: Item[]): Item[] {
@@ -56,20 +63,17 @@ function inOrder(items: Item[]): boolean {
   return items.every((item, index) => index === 0 || byDisplayOrder(items[index - 1], item) <= 0);
 }
 
-/** The slot at the bottom of `item`'s Priority group and checked state. */
+/** The boundary between the unchecked and checked parts of `item`'s Priority group. */
 function landingSlot(items: Item[], item: Item): number {
-  let last = -1;
-  for (let index = 0; index < items.length; index++) {
-    const other = items[index];
-    if (other.priority === item.priority && other.done === item.done) last = index;
+  const rank = priorityRank(item.priority);
+  const start = items.findIndex((other) => priorityRank(other.priority) >= rank);
+  if (start === -1) return items.length;
+  if (items[start].priority !== item.priority) return start;
+  let slot = start;
+  while (slot < items.length && items[slot].priority === item.priority && !items[slot].done) {
+    slot++;
   }
-  if (last !== -1) return last + 1;
-  if (item.done) {
-    const end = items.findIndex((other) => other.priority < item.priority);
-    return end === -1 ? items.length : end;
-  }
-  const start = items.findIndex((other) => other.priority <= item.priority);
-  return start === -1 ? items.length : start;
+  return slot;
 }
 
 function pushStep(stack: Snapshot[], step: Snapshot) {
@@ -287,17 +291,43 @@ export const useList = create<List>((set) => ({
 
       const item = state.items[index];
       const neighbour = state.items[target];
-      if (neighbour.priority === item.priority && neighbour.done !== item.done) {
-        return {};
-      }
+      let moved: Item;
+      let items: Item[];
 
-      const moved =
-        neighbour.priority === item.priority
-          ? item
-          : { ...item, priority: neighbour.priority, updatedAt: stamp() };
-      const items = [...state.items];
-      items[index] = neighbour;
-      items[target] = moved;
+      if (neighbour.priority === item.priority && neighbour.done !== item.done) {
+        // An unchecked Item above the checked part, or a checked Item below the
+        // unchecked part, can only move down or up by joining the adjacent group.
+        const rank = priorityRank(item.priority);
+        if (direction === 1 && !item.done) {
+          const targetItem = state.items.find((entry) => priorityRank(entry.priority) > rank);
+          if (!targetItem) return {};
+          moved = { ...item, priority: targetItem.priority, updatedAt: stamp() };
+          items = state.items.filter((entry) => entry.id !== id);
+          items.splice(items.indexOf(targetItem), 0, moved);
+        } else if (direction === -1 && item.done) {
+          let targetItem: Item | undefined;
+          for (let at = state.items.length - 1; at >= 0; at--) {
+            if (priorityRank(state.items[at].priority) < rank) {
+              targetItem = state.items[at];
+              break;
+            }
+          }
+          if (!targetItem) return {};
+          moved = { ...item, priority: targetItem.priority, updatedAt: stamp() };
+          items = state.items.filter((entry) => entry.id !== id);
+          items.splice(items.indexOf(targetItem) + 1, 0, moved);
+        } else {
+          return {};
+        }
+      } else {
+        moved =
+          neighbour.priority === item.priority
+            ? item
+            : { ...item, priority: neighbour.priority, updatedAt: stamp() };
+        items = [...state.items];
+        items[index] = neighbour;
+        items[target] = moved;
+      }
       if (!inOrder(items)) return {};
 
       recordOnce({ items: state.items, focus: { id, offset: caret } });

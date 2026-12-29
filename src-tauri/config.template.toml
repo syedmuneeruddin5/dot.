@@ -49,6 +49,8 @@ spellcheck = false
 priority_theme = "classic"
 # Priority circle style: flat | satin | coin | coin-muted | coin-dark.
 priority_circle = "flat"
+# Right 40% of an Item toggles the check. Off: the whole row edits text.
+right_zone_check = false
 
 [startup]
 # Start dot with Windows. Dev builds skip this so they never register target/debug.
