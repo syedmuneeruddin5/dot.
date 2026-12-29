@@ -68,7 +68,7 @@
   --priority-low: #82b68e;
 }
 
-html[data-priority-theme="alternate"] {
+html[data-priority-theme="aurora"] {
   --priority-high: #b494da;
   --priority-medium: #d99763;
   --priority-low: #6ab4ad;

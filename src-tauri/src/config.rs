@@ -141,7 +141,7 @@ pub struct Ui {
     pub show_tray_icon: bool,
     /// WebView2's red underline; off because it fights the quiet look.
     pub spellcheck: bool,
-    /// Priority colour theme: classic | alternate | twilight | ember.
+    /// Priority colour theme: classic | aurora | twilight | ember.
     pub priority_theme: String,
     /// Priority circle style: flat | satin | coin | coin-muted | coin-dark.
     pub priority_circle: String,
@@ -349,14 +349,11 @@ fn validate(config: &mut Config, notes: &mut Vec<String>) {
     }
 
     let theme = config.ui.priority_theme.trim().to_ascii_lowercase();
-    if matches!(
-        theme.as_str(),
-        "classic" | "alternate" | "twilight" | "ember"
-    ) {
+    if matches!(theme.as_str(), "classic" | "aurora" | "twilight" | "ember") {
         config.ui.priority_theme = theme;
     } else {
         notes.push(format!(
-            "ui.priority_theme {:?} is not classic, alternate, twilight or ember; using {}",
+            "ui.priority_theme {:?} is not classic, aurora, twilight or ember; using {}",
             config.ui.priority_theme,
             Ui::default().priority_theme
         ));
@@ -641,6 +638,11 @@ mod tests {
         validate(&mut config, &mut notes);
 
         assert_eq!(config.ui.priority_theme, "twilight");
+        assert!(notes.is_empty());
+
+        config.ui.priority_theme = " Aurora ".into();
+        validate(&mut config, &mut notes);
+        assert_eq!(config.ui.priority_theme, "aurora");
         assert!(notes.is_empty());
 
         config.ui.priority_theme = "peony".into();

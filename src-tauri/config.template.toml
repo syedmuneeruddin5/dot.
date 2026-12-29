@@ -45,7 +45,7 @@ history_retention_days = 30
 show_tray_icon = true
 # WebView2's red spellcheck underline. Off for now.
 spellcheck = false
-# Priority colour theme: classic | alternate | twilight | ember.
+# Priority colour theme: classic | aurora | twilight | ember.
 priority_theme = "classic"
 # Priority circle style: flat | satin | coin | coin-muted | coin-dark.
 priority_circle = "flat"

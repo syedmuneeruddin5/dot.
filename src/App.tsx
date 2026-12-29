@@ -13,6 +13,9 @@ const DEFAULT_MOVE_UP = "Alt+Up";
 const DEFAULT_MOVE_DOWN = "Alt+Down";
 const DEFAULT_CYCLE_PRIORITY = "Alt+P";
 const CLICK_DEBOUNCE_MS = 400;
+/** Preview-only live switching; removed before sign-off. */
+const PRIORITY_THEMES = ["classic", "aurora", "twilight", "ember"];
+const PRIORITY_CIRCLES = ["flat", "satin", "coin", "coin-muted", "coin-dark"];
 /** In the right 40% of the Item width, a click checks; the rest edits. */
 const EMPTY_ZONE = 0.4;
 const PRIORITY_NAMES: Record<Priority, string> = {
@@ -21,6 +24,9 @@ const PRIORITY_NAMES: Record<Priority, string> = {
   2: "Medium",
   3: "High",
 };
+
+const nextInCycle = (values: string[], current: string) =>
+  values[(values.indexOf(current) + 1) % values.length];
 
 type Keybindings = {
   toggle_done: string;
@@ -181,6 +187,17 @@ export default function App() {
       if (event.key === "Escape") {
         event.preventDefault();
         invoke("hide_window");
+        return;
+      }
+      // Preview branch: cycle Priority theme and circle style live without saving config.
+      if (matchesBinding(event, "Ctrl+Alt+T")) {
+        event.preventDefault();
+        setPriorityTheme((current) => nextInCycle(PRIORITY_THEMES, current));
+        return;
+      }
+      if (matchesBinding(event, "Ctrl+Alt+C")) {
+        event.preventDefault();
+        setPriorityCircle((current) => nextInCycle(PRIORITY_CIRCLES, current));
         return;
       }
       // The day is still loading: an edit or undo would land on the old list and be lost.
