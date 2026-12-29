@@ -6,7 +6,7 @@ values; they never invent their own.
 ## Direction
 
 Quiet: roomy, low contrast, dark. Closer to Notion than to Linear, and the list is the
-only thing on screen. Monochrome for now — no accent hue until a component needs one.
+only thing on screen. Monochrome except for the Priority circles and their faint group tints.
 
 The window is 560×420: acrylic blur behind a rounded card (8px) with a dark tint. When
 acrylic is unavailable the card stays rounded with a solid tint.
@@ -27,6 +27,20 @@ acrylic is unavailable the card stays rounded with a solid tint.
 | `--check-mark` | `#ffffff` | Check mark |
 | `--caret` | `rgba(255, 255, 255, 0.78)` | Text caret |
 | scrollbar | `rgba(100, 100, 100, 0.15)` | Scrollbar thumb |
+
+### Priority colour
+
+The `classic` theme is the default. `twilight` and `ember` are optional config themes.
+
+| Token | Classic | Twilight | Ember | Use |
+| --- | --- | --- | --- | --- |
+| `--priority-high` | `#e57f85` | `#b592ff` | `#f08072` | High Priority circle and tint |
+| `--priority-medium` | `#ccae63` | `#d29a63` | `#d9a35e` | Medium Priority circle and tint |
+| `--priority-low` | `#82b68e` | `#62a8a0` | `#7f9ec2` | Low Priority circle and tint |
+
+Priority also uses `--priority-tint` `4%` (row box tint over the card), `--priority-dim`
+`0.65` (circle resting opacity), `--priority-ring` `0.85` (None ring resting opacity)
+and `--priority-hover-fill` `rgba(255, 255, 255, 0.06)` (None circle hover fill).
 
 ## Type
 
@@ -49,6 +63,10 @@ Both faces are bundled locally as woff2, OFL-1.1. No network requests.
 | `--row-pad-y` | 5px | Item padding above and below |
 | `--row-height` | 34px | Minimum item height |
 | `--check-top` | 4px | Checkbox from the top of the row |
+| `--priority-size` | 10px | Priority circle |
+| `--priority-hit` | 34px | Priority button hit target, fills the row height |
+| `--priority-right` | 11px | Priority hit target from the right edge; the circle centre is 28px in |
+| `--priority-gap` | 10px | Gap between Priority groups |
 
 ## Radius
 
@@ -63,6 +81,21 @@ Both faces are bundled locally as woff2, OFL-1.1. No network requests.
 
 16px square, 1.5px stroke. Checked: the box fills `--check-fill` and draws a white mark.
 The mark is a 10px SVG with a 1.6px stroke and round caps and joins.
+
+## Priority
+
+A 10px circle sits at the right of an Item's first line, inside a 34px hit target that
+fills the row height. It appears on row hover or when the row has the Caret, rests at
+`--priority-dim` and reaches full colour on its own hover. None is a 1.5px
+`--check-stroke` ring. The circle is solid `--priority-hue` unless a style changes it.
+
+`ui.priority_circle` sets the style; `coin` is the default.
+
+| Style | Recipe |
+| --- | --- |
+| `flat` | Solid `--priority-hue` |
+| `satin` | A 145deg gradient: 58% hue mixed with white, hue at 50%, 60% hue mixed with black; 1px downward shadow at 40% black |
+| `coin` | A 140deg gradient: 35% hue mixed with white, hue at 45%, 45% hue mixed with black; a 0.5px white 22% rim and a 1px downward shadow at 45% black; an inset 2px dark radial centre (`#26262c` to `#101013`) with an inset top shadow |
 
 ## Scrollbar
 
@@ -83,3 +116,4 @@ Every animation uses Motion, and reduced motion is respected.
 | List / add | instant, no fade and no glide |
 | List / undo, redo and reduced motion | instant, no fade and no glide |
 | Scrollbar | fade 200ms ease-out, hides 700ms after the list stops moving |
+| Priority | circle opacity, colour and shadow, row tint and button fade, 120ms ease |

@@ -78,7 +78,7 @@ Built with **Tauri v2 (Rust) + React** for fast startup and low idle memory. The
 **3.2 Post-core (added one at a time, Phases 7–9)**
 
 1. Acrylic blur background.
-2. Three-level priority (red, yellow, green), shown as a faint tint and slightly larger gaps between groups, with checked items sinking to the bottom of their group.
+2. Four-level priority (None, Low, Medium, High) with the Classic palette by default, shown as a faint group tint and slightly larger gaps between groups, with checked items sinking within their group.
 3. History view (today plus 6 previous days) with copy-to-today.
 
 **3.3 Future (not built now)** Settings window, drag-to-reorder, per-item timer. Architecture and data must not block them (stable item IDs, versioned file schema, configurable keybindings).
@@ -95,13 +95,14 @@ Cloud sync, accounts, mobile, sub-tasks or nesting, due dates, reminders, notifi
 | --- | --- |
 | `Alt+Shift+N` (global, configurable) | Toggle the window |
 | `Esc` or focus lost (click outside) | Hide the window |
-| `Enter` | Split the item at the caret. Text after the caret moves into a new item below, caret at its start. If text is selected, the selection is removed and the text after it moves into the new item. At the end of an item, creates an empty item. The new item starts unchecked and inherits the priority of the item above (once priority exists) |
+| `Enter` | Split the item at the caret. Text after the caret moves into a new item below, caret at its start. If text is selected, the selection is removed and the text after it moves into the new item. At the end of an item, creates an empty item. The new Item starts unchecked and inherits the Priority of the Item above |
 | `Shift+Enter` | Insert a soft break (a newline) at the caret, inside the same item. Never creates a new item |
 | `Backspace` on an item with no visible text (empty, or spaces and soft breaks only) | Delete it, caret to the end of the previous item. If it is the first item, caret goes to the start of the next. The last remaining item is never deleted |
 | `Backspace` at the start of a non-empty item | Merge into the previous item (Notion behavior) |
 | `Up` / `Down` | Move the caret within wrapped lines first, then to the previous or next item |
 | `Ctrl+.` (configurable) | Check/uncheck the focused item. Owner-chosen after `Alt+Space` turned out to be taken. See risk R4 |
-| `Alt+Up` / `Alt+Down` | Move the focused item up or down |
+| `Alt+Up` / `Alt+Down` | Move the focused Item up or down. A move past a Priority group edge adopts the neighbour's Priority; a move that would break the ordering rule is ignored |
+| `Alt+P` (configurable) | Cycle the focused Item's Priority: None → High → Medium → Low → None. Ignored on an Item with no visible text |
 | `Ctrl+Z` / `Ctrl+Shift+Z` or `Ctrl+Y` | Undo / redo |
 | `Ctrl+Q` | Quit the app |
 | Paste | Plain text only. Multi-line paste becomes multiple items: the first line joins the text before the caret, the last joins the text after it, interior blank lines become empty items, and one trailing newline is dropped |
@@ -111,10 +112,11 @@ Cloud sync, accounts, mobile, sub-tasks or nesting, due dates, reminders, notifi
 - Items wrap onto multiple lines; no length limit enforced.
 - On open with items, no item has the caret; an empty list opens with the caret in its only item. `Enter` puts the caret at the end of the last item.
 - Clicking the empty space below the list does nothing: no new item and no caret.
-- An Item responds to the pointer over its full height. Its checkbox column toggles the check. Outside the checkbox column, the right 40% of the Item width toggles the check and the rest edits the text. The pointer is a hand over the check area, an I-beam over the text area, and an arrow over the right 40%. A double-click in the right 40% toggles the check once and does not focus or edit the text.
+- An Item responds to the pointer over its full height. Its checkbox column toggles the check. With `ui.right_zone_check = false` (the default), the rest of the row enters text editing; with it `true`, the right 40% of the Item width toggles the check and the rest edits the text. The pointer is a hand over the check area, an I-beam over the text area, and an arrow over the enabled right 40% zone. A double-click in the enabled right 40% zone toggles the check once and does not focus or edit the text.
 - An Item with no visible text (empty, or spaces and soft breaks only) is dropped when the list loads, so a reopened list never ends in a blank row; a day with no visible text opens as the empty state.
 - Empty state: a single unchecked box with the caret beside it. No "add" button, no placeholder illustration.
 - Checked items show as checked and dimmed. Strikethrough is off by default and is a customization option (`docs/future/customization.md`).
+- Each non-blank Item shows a 10px Priority circle at the right of its first line when the row is hovered or has the Caret. It rests at 65% opacity (the None ring at 85%) and reaches full colour when the circle is hovered. Clicking it cycles Priority; double-clicking cycles twice; the Caret stays in the text. A blank Item shows no circle.
 
 **5.3 Window rules**
 
@@ -130,7 +132,7 @@ Cloud sync, accounts, mobile, sub-tasks or nesting, due dates, reminders, notifi
 - If the window is open when 4:00 passes, it stays on the old list until it is next opened.
 - Both checked and unchecked items are kept in history.
 
-**5.5 Ordering (Phase 8)** Groups top to bottom: red (high), yellow, green, then no priority. Within each group, manual order, with checked items at the bottom of that group. Groups are not labeled by headings. A slightly larger gap separates groups.
+**5.5 Ordering and Priority (Phase 8)** Groups top to bottom: High, Medium, Low, then None. Within each group, unchecked Items come first, then checked Items; equal states keep manual order. Checked Items keep their Priority tint and circle. Groups are not labeled by headings; each non-None group is one faint rounded tint box, with a slightly larger gap between groups. Checking an Item moves it to the top of its group's checked part; unchecking and a Priority change land it at the boundary between the unchecked and checked parts of its group. Splitting or pasting from a checked Item creates an unchecked Item in that group's unchecked part with the same Priority. Moving swaps one displayed slot; across a Priority group edge the moved Item adopts the neighbour's Priority, and a move that would break the order is ignored.
 
 **5.6 History (Phase 9)**
 
@@ -189,7 +191,7 @@ Cloud sync, accounts, mobile, sub-tasks or nesting, due dates, reminders, notifi
 }
 ```
 
-Array order is the manual order. `priority` is 0 (none) to 3 and exists from v1 so Phase 8 needs no migration.
+Array order is the manual order. `priority` is 0 (None), 1 (Low), 2 (Medium) or 3 (High) and exists from v1 so Phase 8 needs no migration.
 
 **6.7 Undo** Native textarea undo cannot span items. Implement one app-level history of list snapshots covering edits, splits, merges, deletes, checks and moves. A snapshot holds the Items and the Caret, and undo restores both; if the Caret's Item is gone, the Caret goes to the end of the last Item. Typing is grouped into one step until a 500 ms pause or a structural change. The newest 100 steps are kept and the oldest is dropped. A new change clears redo. The history survives a hide and a reopen on the same logical day, and clears when the logical day changes or a load arrives with no day key. Undo and redo are fixed keys (§5.1).
 
@@ -202,13 +204,16 @@ Array order is the manual order. `priority` is 0 (none) to 3 and exists from v1 
 | `window.tint`, `window.tint_opacity` | `"#0e0e0f"`, `0.8` (card tint over acrylic; `#rrggbb` only, opacity clamped 0–1) |
 | `window.shadow` | `true` (cannot be turned off; the shadow is required for rounded corners) |
 | `shortcut.toggle` | `Alt+Shift+N` |
-| `keybindings.toggle_done`, `keybindings.move_up`, `keybindings.move_down` | `Ctrl+.`, `Alt+Up`, `Alt+Down` |
+| `keybindings.toggle_done`, `keybindings.move_up`, `keybindings.move_down`, `keybindings.cycle_priority` | `Ctrl+.`, `Alt+Up`, `Alt+Down`, `Alt+P` |
 | `behavior.run_mode` | from Phase 0 |
 | `behavior.hybrid_idle_destroy_minutes` | e.g. 10, `0` = never |
 | `behavior.day_start_hour` | `4` |
 | `behavior.history_retention_days` | `30` |
 | `ui.show_tray_icon` | `true` |
 | `ui.spellcheck` | `false` |
+| `ui.priority_theme` | `classic` (`classic`, `twilight`, `ember`; unknown falls back to `classic` with a log note) |
+| `ui.priority_circle` | `coin` (`flat`, `satin`, `coin`; unknown falls back to `coin` with a log note) |
+| `ui.right_zone_check` | `false` (whole row except the checkbox edits text; `true` restores the right 40% click-to-check zone) |
 | `startup.launch_at_login` | `true` |
 | `logging.level` | `info` |
 
@@ -294,7 +299,7 @@ Each phase ends with an owner checkpoint. Do not continue until approved.
 
 ### Phase 8 — Priority and ordering
 
-**Goal:** done items sink out of the way, inside a minimal three-level priority with no extra chrome. **Build:** a colored circle at the right of the item's line, hidden until the row is hovered or has the caret, dim until the circle itself is hovered; click cycles none, red, yellow, green (cycle order **\[Confirm\]**); faint row tint; larger gaps between groups; ordering per §5.5, with a checked item animating to the bottom of its group and unchecking returning it to a sensible position **\[Confirm\]**; `Enter` inheritance; undo support. **Owner checks:** discoverability without clutter, tint strength, group spacing, and the motion and edge cases of check, uncheck, undo and manual move.
+**Goal:** done items sink out of the way, inside a minimal priority with no extra chrome. **Build:** a 10px coloured circle at the right of the Item's first line, hidden until the row is hovered or has the Caret, dim until the circle itself is hovered; the Coin circle style by default (Flat and Satin also available) and the Classic theme by default (Twilight and Ember also available); None is a hollow ring; click or `Alt+P` cycles None → High → Medium → Low → None, and a double-click cycles twice; faint group tint and larger gaps between groups; ordering and landing rules per §5.5; `Enter` inheritance; undo support. **Owner checks:** discoverability without clutter, tint strength, group spacing, and the motion and edge cases of check, uncheck, undo and manual move.
 
 ### Phase 9 — History
 

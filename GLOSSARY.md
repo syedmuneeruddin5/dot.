@@ -56,6 +56,15 @@ _Avoid_: Save now, sync (when meaning a flush)
 How much of the app stays resident while hidden: `warm`, `cold` or `hybrid`.
 _Avoid_: Memory mode, startup mode
 
+**Priority**:
+An Item's importance level: None, Low, Medium or High. Stored as `priority` 0-3.
+_Avoid_: Urgency, flag, importance (when meaning the Priority field)
+
+**Priority group**:
+The contiguous run of Items with the same Priority, in the order High, Medium, Low,
+None. Each group shows unchecked Items before checked Items.
+_Avoid_: Section, category, bucket
+
 **Checkpoint**:
 The end of a phase, where the agent stops, reports, and waits for the owner's approval before starting the next phase.
 _Avoid_: Milestone, review, handoff

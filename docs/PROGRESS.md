@@ -116,7 +116,7 @@ Verified: `pnpm test` (90), `pnpm lint`, `pnpm exec tsc --noEmit`, `pnpm build`,
 
 Group boxes are drawn as contiguous row tints with radius on the group's first and last rows, not as separate wrapper elements, so React keys, focus and Caret survive moves between groups. The two-axis review unified the display-order comparator and added an `instant` motion assertion; the storage round-trip test now covers Priority 1, 2 and 3.
 
-Not verified here: the owner checks from the spec — circle click and `Alt+P` on checked, unchecked and blank Items; check, uncheck and cycle landing across groups; split and paste from checked and unchecked Items; moves within groups, across group edges and into walls; undo after each; all three circle styles and three themes by editing config and restarting; 10px gaps, group boxes, 8px hover radius, circle position, None ring, checked retention, reduced motion, and Caret/focus retention on circle clicks. Proposed doc edits for `PRD.md`, `DESIGN.md` and `GLOSSARY.md` are waiting for the owner's approval.
+Not verified here: the owner checks from the spec - circle click and `Alt+P` on checked, unchecked and blank Items; check, uncheck and cycle landing across groups; split and paste from checked and unchecked Items; moves within groups, across group edges and into walls; undo after each; all three circle styles and three themes by editing config and restarting; 10px gaps, group boxes, 8px hover radius, circle position, None ring, checked retention, reduced motion, and Caret/focus retention on circle clicks. Doc edits for `PRD.md`, `DESIGN.md` and `GLOSSARY.md` are applied.
 
 ## Open questions
 
