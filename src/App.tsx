@@ -1,7 +1,7 @@
 import { invoke } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
-import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { parseDay } from "./bridge";
 import { caretLine } from "./caret";
 import { matchesBinding } from "./keybindings";
@@ -13,6 +13,8 @@ const DEFAULT_MOVE_UP = "Alt+Up";
 const DEFAULT_MOVE_DOWN = "Alt+Down";
 const DEFAULT_CYCLE_PRIORITY = "Alt+P";
 const CLICK_DEBOUNCE_MS = 400;
+const DOUBLE_CLICK_MS = 500;
+const DOUBLE_CLICK_PX = 8;
 /** In the right 40% of the Item width, a click checks; the rest edits. */
 const EMPTY_ZONE = 0.4;
 const PRIORITY_NAMES: Record<Priority, string> = {
@@ -28,7 +30,12 @@ type Keybindings = {
   move_down: string;
   cycle_priority: string;
 };
-type Ui = { spellcheck: boolean; priority_theme: string; priority_circle: string };
+type Ui = {
+  spellcheck: boolean;
+  priority_theme: string;
+  priority_circle: string;
+  right_zone_check: boolean;
+};
 type WindowLook = { tint: string; tint_opacity: number; acrylic: boolean };
 
 export default function App() {
@@ -45,6 +52,7 @@ export default function App() {
   const [spellcheck, setSpellcheck] = useState(false);
   const [priorityTheme, setPriorityTheme] = useState("classic");
   const [priorityCircle, setPriorityCircle] = useState("flat");
+  const [rightZoneCheck, setRightZoneCheck] = useState(false);
   const scrollRef = useRef<HTMLElement>(null);
   const thumbRef = useRef<HTMLDivElement>(null);
   const hideTimer = useRef<number | undefined>(undefined);
@@ -83,6 +91,7 @@ export default function App() {
         setSpellcheck(ui.spellcheck);
         setPriorityTheme(ui.priority_theme);
         setPriorityCircle(ui.priority_circle);
+        setRightZoneCheck(ui.right_zone_check);
       })
       .catch(() => {});
     // Acrylic is the default look only once Rust reports it applied; otherwise solid.
@@ -98,12 +107,13 @@ export default function App() {
       });
   }, []);
 
-  // The selected Priority palette and circle style are data attributes on the window root.
+  // Priority and pointer settings are data attributes on the window root.
   useEffect(() => {
     const html = document.documentElement;
     html.dataset.priorityTheme = priorityTheme;
     html.dataset.priorityCircle = priorityCircle;
-  }, [priorityTheme, priorityCircle]);
+    html.dataset.rightZoneCheck = String(rightZoneCheck);
+  }, [priorityTheme, priorityCircle, rightZoneCheck]);
 
   useEffect(() => {
     let alive = true;
@@ -277,6 +287,7 @@ export default function App() {
                     moveDown={moveDown}
                     cycleBinding={cyclePriorityKey}
                     spellcheck={spellcheck}
+                    rightZoneCheck={rightZoneCheck}
                     reduce={reduce}
                     instant={instant}
                     groupStart={groupStart}
@@ -306,6 +317,7 @@ function Row({
   moveDown,
   cycleBinding,
   spellcheck,
+  rightZoneCheck,
   reduce,
   instant,
   groupStart,
@@ -318,6 +330,7 @@ function Row({
   moveDown: string;
   cycleBinding: string;
   spellcheck: boolean;
+  rightZoneCheck: boolean;
   reduce: boolean | null;
   instant: boolean;
   groupStart: boolean;
@@ -329,6 +342,8 @@ function Row({
   const lastClick = useRef(-Infinity);
   const caret = useRef(0);
   const restoreFocus = useRef<(() => void) | null>(null);
+  const circleClick = useRef<{ at: number; x: number; y: number } | null>(null);
+  const blockClick = useRef(0);
   const focus = useList((state) => state.focus);
 
   // A row move blurs its focused control; put focus and the selection back after the DOM moves.
@@ -339,7 +354,7 @@ function Row({
     restore();
   });
 
-  const keepFocus = () => {
+  const keepFocus = useCallback(() => {
     const el = ref.current;
     const check = checkRef.current;
     const active = document.activeElement;
@@ -353,7 +368,7 @@ function Row({
     } else if (active === check && check) {
       restoreFocus.current = () => check.focus();
     }
-  };
+  }, []);
 
   // The store asks for a caret; this puts it there, scrolls it into view and clears the ask.
   useEffect(() => {
@@ -369,11 +384,50 @@ function Row({
   // The whole Item height is the hit area: only the x position picks the zone.
   const zoneAt = (clientX: number, row: HTMLElement): "check" | "text" | "empty" => {
     const el = ref.current;
-    if (!el) return "check";
+    if (!el) return "text";
+    if (!rightZoneCheck) return "text";
     if (clientX < el.getBoundingClientRect().left) return "check";
     const box = row.getBoundingClientRect();
     return clientX >= box.right - box.width * EMPTY_ZONE ? "empty" : "text";
   };
+
+  // A double click can land on another row after the first click moves this one.
+  useEffect(() => {
+    const onPointerDown = (event: PointerEvent) => {
+      const last = circleClick.current;
+      if (!last) return;
+      const now = performance.now();
+      const near = Math.hypot(event.clientX - last.x, event.clientY - last.y) <= DOUBLE_CLICK_PX;
+      if (event.button !== 0 || now - last.at > DOUBLE_CLICK_MS || !near) {
+        circleClick.current = null;
+        blockClick.current = 0;
+        return;
+      }
+      event.preventDefault();
+      event.stopPropagation();
+      circleClick.current = { at: now, x: event.clientX, y: event.clientY };
+      blockClick.current = now;
+      keepFocus();
+      const el = ref.current;
+      const caret = el && document.activeElement === el ? el.selectionStart : undefined;
+      useList.getState().cyclePriority(item.id, caret);
+    };
+    const onClick = (event: MouseEvent) => {
+      if (!blockClick.current || performance.now() - blockClick.current > 1000) {
+        blockClick.current = 0;
+        return;
+      }
+      blockClick.current = 0;
+      event.preventDefault();
+      event.stopPropagation();
+    };
+    window.addEventListener("pointerdown", onPointerDown, true);
+    window.addEventListener("click", onClick, true);
+    return () => {
+      window.removeEventListener("pointerdown", onPointerDown, true);
+      window.removeEventListener("click", onClick, true);
+    };
+  }, [item.id, keepFocus]);
 
   const onRowPointerDown = (event: React.PointerEvent<HTMLDivElement>) => {
     if (event.button !== 0) return;
@@ -395,10 +449,8 @@ function Row({
       if (event.target === el) return;
       event.preventDefault();
       if (!el) return;
-      if (document.activeElement !== el) {
-        el.focus({ preventScroll: true });
-        el.setSelectionRange(el.value.length, el.value.length);
-      }
+      el.focus({ preventScroll: true });
+      el.setSelectionRange(el.value.length, el.value.length);
       return;
     }
 
@@ -480,12 +532,12 @@ function Row({
 
     if (matchesBinding(event.nativeEvent, moveUp)) {
       event.preventDefault();
-      list.move(item.id, -1, el.selectionStart);
+      if (el.selectionStart === el.selectionEnd) list.move(item.id, -1, el.selectionStart);
       return;
     }
     if (matchesBinding(event.nativeEvent, moveDown)) {
       event.preventDefault();
-      list.move(item.id, 1, el.selectionStart);
+      if (el.selectionStart === el.selectionEnd) list.move(item.id, 1, el.selectionStart);
       return;
     }
 
@@ -572,12 +624,17 @@ function Row({
           aria-label={`Priority: ${PRIORITY_NAMES[item.priority]}`}
           onPointerDown={(event) => event.stopPropagation()}
           onMouseDown={(event) => event.preventDefault()}
-          onClick={() => {
+          onClick={(event) => {
             lastClick.current = -Infinity;
             const el = ref.current;
             const caret = el && document.activeElement === el ? el.selectionStart : undefined;
             keepFocus();
             useList.getState().cyclePriority(item.id, caret);
+            circleClick.current = {
+              at: performance.now(),
+              x: event.clientX,
+              y: event.clientY,
+            };
           }}
         >
           <span className="dot-priority-dot" />

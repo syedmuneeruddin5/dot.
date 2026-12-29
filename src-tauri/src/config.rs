@@ -145,6 +145,8 @@ pub struct Ui {
     pub priority_theme: String,
     /// Priority circle style: flat | satin | coin | coin-muted | coin-dark.
     pub priority_circle: String,
+    /// Right 40% of an Item toggles the check; false makes the whole row text.
+    pub right_zone_check: bool,
 }
 
 impl Default for Ui {
@@ -154,6 +156,7 @@ impl Default for Ui {
             spellcheck: false,
             priority_theme: "classic".into(),
             priority_circle: "flat".into(),
+            right_zone_check: false,
         }
     }
 }
@@ -432,6 +435,7 @@ mod tests {
         assert_eq!(config.window.width, 700.0);
         assert_eq!(config.window.height, Window::default().height);
         assert_eq!(config.shortcut.toggle, "Alt+Shift+N");
+        assert!(!config.ui.right_zone_check);
     }
 
     #[test]
@@ -618,6 +622,7 @@ mod tests {
         assert_eq!(config.keybindings.cycle_priority, "Alt+P");
         assert_eq!(config.ui.priority_theme, "classic");
         assert_eq!(config.ui.priority_circle, "flat");
+        assert!(!config.ui.right_zone_check);
     }
 
     #[test]

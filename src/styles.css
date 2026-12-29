@@ -56,8 +56,9 @@
   --heading-gap: 8px;
 
   --priority-size: 10px;
-  --priority-hit: 24px;
-  --priority-right: 16px;
+  --priority-hit: 34px;
+  /* Keeps the circle centre 28px inside the row while the hit target fills the row height. */
+  --priority-right: 11px;
   --priority-gap: 10px;
   --priority-tint: 4%;
   --priority-dim: 0.65;
@@ -155,6 +156,10 @@ html[data-acrylic="true"] #root {
   transition: background-color 120ms ease;
 }
 
+html[data-right-zone-check="false"] .dot-item {
+  padding-right: calc(var(--priority-right) + var(--priority-hit));
+}
+
 .dot-item[data-priority="1"] {
   --priority-hue: var(--priority-low);
 }
@@ -206,7 +211,7 @@ html[data-acrylic="true"] #root {
 
 .dot-priority {
   position: absolute;
-  top: var(--row-pad-y);
+  top: calc(var(--row-pad-y) + 12px - var(--priority-hit) / 2);
   right: var(--priority-right);
   display: grid;
   place-items: center;
