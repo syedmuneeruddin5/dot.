@@ -7,6 +7,7 @@ values; they never invent their own.
 
 Quiet: roomy, low contrast, dark. Closer to Notion than to Linear, and the list is the
 only thing on screen. Monochrome except for the Priority circles and their faint group tints.
+Quiet does not mean flat: small, low-key details can add craft as long as they stay subtle.
 
 The window is 560×420: acrylic blur behind a rounded card (8px) with a dark tint. When
 acrylic is unavailable the card stays rounded with a solid tint.
