@@ -42,14 +42,14 @@ function makeItem(text = ""): Item {
   return { id: crypto.randomUUID(), text, done: false, priority: 0, createdAt: at, updatedAt: at };
 }
 
-/** Display rank of each stored Priority: None, High, Medium, Low. */
-const PRIORITY_RANK: Record<Priority, number> = { 0: 0, 3: 1, 2: 2, 1: 3 };
+/** Display rank of each stored Priority: High, Medium, Low, None. */
+const PRIORITY_RANK: Record<Priority, number> = { 3: 0, 2: 1, 1: 2, 0: 3 };
 
 function priorityRank(priority: Priority): number {
   return PRIORITY_RANK[priority];
 }
 
-/** Display order: None, High, Medium, Low; unchecked before checked; equal Items keep their order. */
+/** Display order: High, Medium, Low, None; unchecked before checked; equal Items keep their order. */
 function byDisplayOrder(a: Item, b: Item): number {
   return priorityRank(a.priority) - priorityRank(b.priority) || Number(a.done) - Number(b.done);
 }
@@ -271,7 +271,8 @@ export const useList = create<List>((set) => ({
       const item = state.items.find((entry) => entry.id === id);
       if (!item || item.text.trim() === "") return {};
 
-      const priority = ((item.priority + 1) % 4) as Priority;
+      // Cycle order: None, High, Medium, Low, None.
+      const priority = ((item.priority + 3) % 4) as Priority;
       recordOnce({
         items: state.items,
         focus: caret !== undefined ? { id, offset: caret } : (liveCaret ?? state.focus),

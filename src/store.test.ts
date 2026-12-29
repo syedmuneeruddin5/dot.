@@ -517,7 +517,7 @@ describe("day boundary", () => {
 });
 
 describe("priority ordering on load", () => {
-  it("sorts None, High, Medium, Low, unchecked before checked, stable inside equal states and drops blanks", () => {
+  it("sorts High, Medium, Low, None, unchecked before checked, stable inside equal states and drops blanks", () => {
     const loaded = seedWith([
       ["low", 1],
       ["high", 3],
@@ -532,13 +532,13 @@ describe("priority ordering on load", () => {
     useList.getState().loadDay(loaded);
 
     expect(texts()).toEqual([
-      "none",
       "high",
       "high second",
       "high done",
       "medium",
       "medium done",
       "low",
+      "none",
     ]);
   });
 
@@ -605,15 +605,15 @@ describe("priority toggle landing", () => {
 });
 
 describe("priority cycle", () => {
-  it("cycles None, Low, Medium, High, None and each cycle is one undo step", () => {
+  it("cycles None, High, Medium, Low, None and each cycle is one undo step", () => {
     const [item] = seedWith([["a", 0]]);
 
-    for (const expected of [1, 2, 3, 0]) {
+    for (const expected of [3, 2, 1, 0]) {
       useList.getState().cyclePriority(item.id);
       expect(priorities()).toEqual([expected]);
     }
 
-    for (const expected of [3, 2, 1, 0]) {
+    for (const expected of [1, 2, 3, 0]) {
       useList.getState().undo();
       expect(priorities()).toEqual([expected]);
     }
@@ -630,8 +630,8 @@ describe("priority cycle", () => {
 
     useList.getState().cyclePriority(none.id, 2);
 
-    expect(texts()).toEqual(["high", "medium", "medium done", "low", "none"]);
-    expect(priorities()).toEqual([3, 2, 2, 1, 1]);
+    expect(texts()).toEqual(["high", "none", "medium", "medium done", "low"]);
+    expect(priorities()).toEqual([3, 3, 2, 2, 1]);
     expect(useList.getState().focus).toBeNull();
 
     useList.getState().undo();
@@ -644,13 +644,13 @@ describe("priority cycle", () => {
     const items = seedWith([
       ["high", 3],
       ["high done", 3, true],
-      ["medium done", 2, true],
+      ["none done", 0, true],
     ]);
     const checked = items[2];
 
     useList.getState().cyclePriority(checked.id, 0);
 
-    expect(texts()).toEqual(["high", "medium done", "high done"]);
+    expect(texts()).toEqual(["high", "none done", "high done"]);
     expect(priorities()).toEqual([3, 3, 3]);
     expect(useList.getState().items[1].done).toBe(true);
   });
