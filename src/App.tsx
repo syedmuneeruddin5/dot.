@@ -13,9 +13,6 @@ const DEFAULT_MOVE_UP = "Alt+Up";
 const DEFAULT_MOVE_DOWN = "Alt+Down";
 const DEFAULT_CYCLE_PRIORITY = "Alt+P";
 const CLICK_DEBOUNCE_MS = 400;
-/** Preview-only live switching; removed before sign-off. */
-const PRIORITY_THEMES = ["classic", "aurora", "twilight", "ember"];
-const PRIORITY_CIRCLES = ["flat", "satin", "coin", "coin-muted", "coin-dark"];
 const DOUBLE_CLICK_MS = 500;
 const DOUBLE_CLICK_PX = 8;
 /** In the right 40% of the Item width, a click checks; the rest edits. */
@@ -26,11 +23,6 @@ const PRIORITY_NAMES: Record<Priority, string> = {
   2: "Medium",
   3: "High",
 };
-
-const nextInCycle = (values: string[], current: string) =>
-  values[(values.indexOf(current) + 1) % values.length];
-const previewLabel = (value: string) =>
-  value.replace(/-/g, " ").replace(/\b\w/g, (letter) => letter.toUpperCase());
 
 type Keybindings = {
   toggle_done: string;
@@ -59,7 +51,7 @@ export default function App() {
   const [cyclePriorityKey, setCyclePriorityKey] = useState(DEFAULT_CYCLE_PRIORITY);
   const [spellcheck, setSpellcheck] = useState(false);
   const [priorityTheme, setPriorityTheme] = useState("classic");
-  const [priorityCircle, setPriorityCircle] = useState("flat");
+  const [priorityCircle, setPriorityCircle] = useState("coin");
   const [rightZoneCheck, setRightZoneCheck] = useState(false);
   const scrollRef = useRef<HTMLElement>(null);
   const thumbRef = useRef<HTMLDivElement>(null);
@@ -201,17 +193,6 @@ export default function App() {
         invoke("hide_window");
         return;
       }
-      // Preview branch: cycle Priority theme and circle style live without saving config.
-      if (matchesBinding(event, "Ctrl+Alt+T")) {
-        event.preventDefault();
-        setPriorityTheme((current) => nextInCycle(PRIORITY_THEMES, current));
-        return;
-      }
-      if (matchesBinding(event, "Ctrl+Alt+C")) {
-        event.preventDefault();
-        setPriorityCircle((current) => nextInCycle(PRIORITY_CIRCLES, current));
-        return;
-      }
       // The day is still loading: an edit or undo would land on the old list and be lost.
       if (swapping.current) return;
       // Undo and redo are fixed, and work with or without a caret (PRD §5.1).
@@ -325,9 +306,6 @@ export default function App() {
         animate={{ opacity: scrolling ? 1 : 0 }}
         transition={{ duration: 0.2, ease: "easeOut" }}
       />
-      <div className="dot-preview-status" aria-live="polite">
-        Theme: {previewLabel(priorityTheme)} · Circle: {previewLabel(priorityCircle)}
-      </div>
     </>
   );
 }

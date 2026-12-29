@@ -141,9 +141,9 @@ pub struct Ui {
     pub show_tray_icon: bool,
     /// WebView2's red underline; off because it fights the quiet look.
     pub spellcheck: bool,
-    /// Priority colour theme: classic | aurora | twilight | ember.
+    /// Priority colour theme: classic | twilight | ember.
     pub priority_theme: String,
-    /// Priority circle style: flat | satin | coin | coin-muted | coin-dark.
+    /// Priority circle style: flat | satin | coin.
     pub priority_circle: String,
     /// Right 40% of an Item toggles the check; false makes the whole row text.
     pub right_zone_check: bool,
@@ -155,7 +155,7 @@ impl Default for Ui {
             show_tray_icon: true,
             spellcheck: false,
             priority_theme: "classic".into(),
-            priority_circle: "flat".into(),
+            priority_circle: "coin".into(),
             right_zone_check: false,
         }
     }
@@ -352,11 +352,11 @@ fn validate(config: &mut Config, notes: &mut Vec<String>) {
     }
 
     let theme = config.ui.priority_theme.trim().to_ascii_lowercase();
-    if matches!(theme.as_str(), "classic" | "aurora" | "twilight" | "ember") {
+    if matches!(theme.as_str(), "classic" | "twilight" | "ember") {
         config.ui.priority_theme = theme;
     } else {
         notes.push(format!(
-            "ui.priority_theme {:?} is not classic, aurora, twilight or ember; using {}",
+            "ui.priority_theme {:?} is not classic, twilight or ember; using {}",
             config.ui.priority_theme,
             Ui::default().priority_theme
         ));
@@ -364,14 +364,11 @@ fn validate(config: &mut Config, notes: &mut Vec<String>) {
     }
 
     let circle = config.ui.priority_circle.trim().to_ascii_lowercase();
-    if matches!(
-        circle.as_str(),
-        "flat" | "satin" | "coin" | "coin-muted" | "coin-dark"
-    ) {
+    if matches!(circle.as_str(), "flat" | "satin" | "coin") {
         config.ui.priority_circle = circle;
     } else {
         notes.push(format!(
-            "ui.priority_circle {:?} is not flat, satin, coin, coin-muted or coin-dark; using {}",
+            "ui.priority_circle {:?} is not flat, satin or coin; using {}",
             config.ui.priority_circle,
             Ui::default().priority_circle
         ));
@@ -618,7 +615,7 @@ mod tests {
 
         assert_eq!(config.keybindings.cycle_priority, "Alt+P");
         assert_eq!(config.ui.priority_theme, "classic");
-        assert_eq!(config.ui.priority_circle, "flat");
+        assert_eq!(config.ui.priority_circle, "coin");
         assert!(!config.ui.right_zone_check);
     }
 
@@ -645,11 +642,6 @@ mod tests {
         assert_eq!(config.ui.priority_theme, "twilight");
         assert!(notes.is_empty());
 
-        config.ui.priority_theme = " Aurora ".into();
-        validate(&mut config, &mut notes);
-        assert_eq!(config.ui.priority_theme, "aurora");
-        assert!(notes.is_empty());
-
         config.ui.priority_theme = "peony".into();
         validate(&mut config, &mut notes);
         assert_eq!(config.ui.priority_theme, "classic");
@@ -659,17 +651,17 @@ mod tests {
     #[test]
     fn priority_circle_is_case_insensitive_and_unknown_falls_back() {
         let mut config = Config::default();
-        config.ui.priority_circle = "Coin-Muted".into();
+        config.ui.priority_circle = " Satin ".into();
         let mut notes = Vec::new();
 
         validate(&mut config, &mut notes);
 
-        assert_eq!(config.ui.priority_circle, "coin-muted");
+        assert_eq!(config.ui.priority_circle, "satin");
         assert!(notes.is_empty());
 
         config.ui.priority_circle = "gloss".into();
         validate(&mut config, &mut notes);
-        assert_eq!(config.ui.priority_circle, "flat");
+        assert_eq!(config.ui.priority_circle, "coin");
         assert_eq!(notes.len(), 1);
     }
 }

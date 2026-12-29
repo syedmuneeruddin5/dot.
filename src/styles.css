@@ -69,12 +69,6 @@
   --priority-low: #82b68e;
 }
 
-html[data-priority-theme="aurora"] {
-  --priority-high: #b494da;
-  --priority-medium: #d99763;
-  --priority-low: #6ab4ad;
-}
-
 html[data-priority-theme="twilight"] {
   --priority-high: #b592ff;
   --priority-medium: #d29a63;
@@ -274,37 +268,20 @@ html[data-priority-circle="satin"] .dot-priority:not([data-priority="0"]) .dot-p
   box-shadow: 0 1px 1.5px rgba(0, 0, 0, 0.4);
 }
 
-html[data-priority-circle="coin"] .dot-priority:not([data-priority="0"]) .dot-priority-dot,
-html[data-priority-circle="coin-muted"] .dot-priority:not([data-priority="0"]) .dot-priority-dot,
-html[data-priority-circle="coin-dark"] .dot-priority:not([data-priority="0"]) .dot-priority-dot {
-  --priority-base: var(--priority-hue);
+html[data-priority-circle="coin"] .dot-priority:not([data-priority="0"]) .dot-priority-dot {
   position: relative;
   background: linear-gradient(
     140deg,
-    color-mix(in srgb, var(--priority-base) 35%, #ffffff),
-    var(--priority-base) 45%,
-    color-mix(in srgb, var(--priority-base) 45%, #000000)
+    color-mix(in srgb, var(--priority-hue) 35%, #ffffff),
+    var(--priority-hue) 45%,
+    color-mix(in srgb, var(--priority-hue) 45%, #000000)
   );
   box-shadow:
     0 0 0 0.5px rgba(255, 255, 255, 0.22),
     0 1px 1.5px rgba(0, 0, 0, 0.45);
 }
 
-html[data-priority-circle="coin-muted"] .dot-priority:not([data-priority="0"]) .dot-priority-dot {
-  --priority-base: color-mix(in srgb, var(--priority-hue) 68%, #8a8a8f);
-}
-
-html[data-priority-circle="coin-dark"] .dot-priority:not([data-priority="0"]) .dot-priority-dot {
-  --priority-base: color-mix(in srgb, var(--priority-hue) 55%, #0e0e0f);
-}
-
-html[data-priority-circle="coin"] .dot-priority:not([data-priority="0"]) .dot-priority-dot::after,
-html[data-priority-circle="coin-muted"]
-  .dot-priority:not([data-priority="0"])
-  .dot-priority-dot::after,
-html[data-priority-circle="coin-dark"]
-  .dot-priority:not([data-priority="0"])
-  .dot-priority-dot::after {
+html[data-priority-circle="coin"] .dot-priority:not([data-priority="0"]) .dot-priority-dot::after {
   position: absolute;
   inset: 2px;
   border-radius: 999px;
@@ -388,22 +365,6 @@ html[data-priority-circle="coin-dark"]
 
 .dot-item[data-checked="true"] .dot-text {
   color: var(--done-text);
-}
-
-/* Preview-only status: small, out of the way, never intercepts the pointer. */
-.dot-preview-status {
-  position: fixed;
-  right: 12px;
-  bottom: 8px;
-  z-index: 2;
-  color: var(--done-text);
-  font-size: 10px;
-  line-height: 1;
-  letter-spacing: 0.02em;
-  opacity: 0.8;
-  pointer-events: none;
-  white-space: nowrap;
-  user-select: none;
 }
 
 /* Shown only while scrolling, then fades. The native bar is hidden. */

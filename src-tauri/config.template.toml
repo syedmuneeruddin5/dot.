@@ -25,7 +25,7 @@ toggle_done = "Ctrl+."
 # Move the Item with the caret one slot up or down in the list.
 move_up = "Alt+Up"
 move_down = "Alt+Down"
-# Cycle the Item's Priority: None, Low, Medium, High, None.
+# Cycle the Item's Priority: None, High, Medium, Low, None.
 cycle_priority = "Alt+P"
 
 [behavior]
@@ -45,10 +45,10 @@ history_retention_days = 30
 show_tray_icon = true
 # WebView2's red spellcheck underline. Off for now.
 spellcheck = false
-# Priority colour theme: classic | aurora | twilight | ember.
+# Priority colour theme: classic | twilight | ember.
 priority_theme = "classic"
-# Priority circle style: flat | satin | coin | coin-muted | coin-dark.
-priority_circle = "flat"
+# Priority circle style: flat | satin | coin.
+priority_circle = "coin"
 # Right 40% of an Item toggles the check. Off: the whole row edits text.
 right_zone_check = false
 
